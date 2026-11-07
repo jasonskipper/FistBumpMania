@@ -133,27 +133,29 @@ App Store Connect entry. Bot fallback if matchmaking times out.
 - [x] Placeholder art with drop-in real-art support (ART.md)
 - [x] Git + GitHub
 
-### M2 — Vertical aiming
-- [ ] Bot fist spawns at random height, slow vertical bob
-- [ ] Drag input moves player fist vertically (smoothed, clamped to play area)
-- [ ] Tap launches; fists fly along their own lines
-- [ ] Alignment scoring + pass-by whiff when too far apart
-- [ ] Combined grade/points; feedback text for "too high / too low"
-- [ ] Tutorial hint on menu; playtest and tune windows
-- [ ] Alignment guide visual (faint line/arrow from bot's height)
+### M2 — Vertical aiming ✅ (built; needs real-device playtest to tune)
+- [x] Bot fist spawns at random height, slow vertical bob
+- [x] Drag input moves player fist vertically (smoothed, clamped to play area)
+- [x] Tap launches; fists fly along their own lines
+- [x] Alignment scoring + pass-by whiff when too far apart
+- [x] Combined grade/points; feedback text for "too high / too low"
+- [x] Intro hint per mode
+- [ ] Playtest on a real device and tune timing/alignment windows
+- [x] Alignment guide visual (faint line/arrow from bot's height)
 
-### M3 — Hazards, pickups, powerups
-- [ ] Refactor GameScene into the components listed in Architecture
-- [ ] Hazards (spiky fist, bomb, ice glove)
-- [ ] Heart and coin pickups
-- [ ] Powerups: Giant Fist, Slow-Mo, Magnet, Shield, Double Points
-- [ ] Unit tests for grading and difficulty
+### M3 — Hazards, pickups, powerups ✅
+- [x] Refactor GameScene into the components listed in Architecture
+- [x] Hazards (spiky fist, bomb, ice glove)
+- [x] Heart and coin pickups
+- [x] Powerups: Giant Fist, Slow-Mo, Magnet, Shield, Double Points
+- [x] Unit tests for grading and difficulty
 
-### M4 — Bots and modes
-- [ ] Bot profiles with distinct behavior (feints, speed, size)
-- [ ] Mode select screen; Endless, Boss Bumps, Duel
-- [ ] Daily Challenge (seeded)
-- [ ] Settings screen (haptics, sound toggles)
+### M4 — Bots and modes ✅ (settings: haptics toggle only)
+- [x] Bot profiles with distinct behavior (feints, speed, size)
+- [x] Mode select screen; Endless, Boss Bumps, Duel
+- [x] Daily Challenge (seeded)
+- [x] Haptics toggle on menu
+- [ ] Full settings screen (sound toggles once audio exists)
 
 ### M5 — Art, audio, polish
 - [ ] Real fist, background, powerup, and hazard art
@@ -192,3 +194,15 @@ App Store Connect entry. Bot fallback if matchmaking times out.
 - Sound/music: license free assets vs. generate? (Decide in M5.)
 - Final art style: cartoon, pixel, or flat/vector?
 - App Store name availability for "Fist Bump Mania".
+
+## 6. As-built notes (M2–M4)
+- **Controls:** press + drag anywhere moves your fist up/down (relative drag, so your thumb never covers it); **release = punch**. A quick tap punches at the current height.
+- **Bot:** wanders vertically while idle, then **locks** its height (a guide line appears) and winds up, so alignment is readable. Fake wind-ups (feints) for Trickster/Ninja.
+- **Grade** = worse of timing grade and alignment grade. Too far apart vertically = fists slide past (miss).
+- **Spiked fist:** bumping it hurts; **dodge** it by parking your fist away from its line and not releasing.
+- **Orbs:** float mid-screen; your flying fist collects them (heart, star, powerup, or bomb). Reaching one costs you alignment on the bot — a risk/reward choice.
+- **Powerups (rounds):** Giant Fist, Focus (wider timing), Magnet, Shield (until hit), Double Points.
+- **Modes:** Endless Rally, Boss Bumps (5 bosses), Duel (first to 3), Daily Challenge (date-seeded RNG).
+- **Code layout:** `Game/` (pure logic + scene), `UI/` (HUD, effects, menu, art). Unit tests in `FistBumpManiaTests/` cover grading, state, powerups, RNG.
+- **Debug autopilot:** debug builds accept `-autoplay` and `-mode <endless|boss|duel|daily>` launch args for simulator soak testing (compiled out of release builds).
+- Known gaps: no sound yet, placeholder emoji art, GameScene is still large (~700 lines) and could be split further.

@@ -13,11 +13,7 @@ struct FistBumpManiaApp: App {
 }
 
 struct GameView: View {
-    @State private var scene: GameScene = {
-        let s = GameScene()
-        s.scaleMode = .resizeFill
-        return s
-    }()
+    @State private var scene: MenuScene = MenuScene(size: .zero)
 
     var body: some View {
         SpriteView(scene: scene)

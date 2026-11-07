@@ -14,6 +14,9 @@ targets:
     platform: iOS
     sources:
       - FistBumpMania
+    scheme:
+      testTargets:
+        - FistBumpManiaTests
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jasonskipper.fistbumpmania
@@ -26,3 +29,14 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UIRequiresFullScreen: YES
         TARGETED_DEVICE_FAMILY: "1"
+  FistBumpManiaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - FistBumpManiaTests
+    dependencies:
+      - target: FistBumpMania
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jasonskipper.fistbumpmania.tests
+        GENERATE_INFOPLIST_FILE: YES
