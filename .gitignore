@@ -1,0 +1,8 @@
+.DS_Store
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+build/
+.build/
+# The Xcode project is generated from project.yml (run `xcodegen`)
+FistBumpMania.xcodeproj/

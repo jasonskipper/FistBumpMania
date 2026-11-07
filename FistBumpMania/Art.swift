@@ -1,0 +1,49 @@
+import SpriteKit
+import UIKit
+
+/// Central place for all game art.
+/// If an image with the expected name exists in Assets.xcassets it is used;
+/// otherwise a placeholder (emoji / gradient) is drawn so the game always runs.
+/// See ART.md for the list of names and sizes.
+enum Art {
+    enum Side { case player, bot }
+
+    static func fist(_ side: Side) -> SKTexture {
+        let name = side == .player ? "fist_player" : "fist_bot"
+        if let img = UIImage(named: name) { return SKTexture(image: img) }
+        return emoji(side == .player ? "🤜" : "🤛", points: 200)
+    }
+
+    static func background(size: CGSize) -> SKTexture {
+        if let img = UIImage(named: "background") { return SKTexture(image: img) }
+        let s = CGSize(width: max(size.width, 1), height: max(size.height, 1))
+        let renderer = UIGraphicsImageRenderer(size: s)
+        let img = renderer.image { ctx in
+            let colors = [
+                UIColor(red: 0.18, green: 0.10, blue: 0.38, alpha: 1).cgColor,
+                UIColor(red: 0.05, green: 0.06, blue: 0.16, alpha: 1).cgColor,
+            ]
+            let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1])!
+            ctx.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: s.height), options: [])
+            // Soft spotlight behind the fists.
+            let spot = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: [UIColor(white: 1, alpha: 0.12).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray,
+                locations: [0, 1])!
+            let c = CGPoint(x: s.width / 2, y: s.height * 0.54)
+            ctx.cgContext.drawRadialGradient(spot, startCenter: c, startRadius: 0, endCenter: c, endRadius: s.width * 0.8, options: [])
+        }
+        return SKTexture(image: img)
+    }
+
+    /// Renders an emoji into a texture (placeholder art).
+    static func emoji(_ e: String, points: CGFloat) -> SKTexture {
+        let size = CGSize(width: points, height: points)
+        let img = UIGraphicsImageRenderer(size: size).image { _ in
+            let str = NSAttributedString(string: e, attributes: [.font: UIFont.systemFont(ofSize: points * 0.8)])
+            let b = str.size()
+            str.draw(at: CGPoint(x: (size.width - b.width) / 2, y: (size.height - b.height) / 2))
+        }
+        return SKTexture(image: img)
+    }
+}
