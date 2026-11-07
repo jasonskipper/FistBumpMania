@@ -1,0 +1,105 @@
+# 🤜🤛 Fist Bump Mania
+
+A fast, juicy one-thumb timing game for iPhone. An opponent's fist winds up —
+line up your fist, time your punch, and meet in the middle for the perfect
+fist bump. Miss and you take the hit.
+
+<p align="center">
+  <img src="docs/screenshots/menu.png" width="260" alt="Mode select menu">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/boss-bump.png" width="260" alt="A GREAT bump against a boss">
+</p>
+
+> **Status:** playable prototype (milestones 1–4 of 7). Art is placeholder emoji
+> and there is no sound yet. See [PLAN.md](PLAN.md) for the roadmap.
+
+## How to play
+
+1. Watch the opponent. It wanders up and down, then **locks onto a height**
+   (a colored guide line appears) and winds up.
+2. **Press and drag** anywhere to move your fist up and down. Line it up with the guide.
+3. **Release** to punch — right as the opponent's fist launches. A quick tap punches at your current height.
+4. The closer you are to perfect **timing** and perfect **height**, the better the grade:
+   **PERFECT → GREAT → GOOD → WEAK**. Combos multiply your score.
+
+Miss, punch too early, or get hit and you lose a heart. Three PERFECTs in a row win one back.
+
+### Hazards, pickups, powerups
+- **⚠️ Spiked fists** hurt if you bump them — dodge by parking your fist away from the line and *not* releasing.
+- **Orbs** float mid-screen and are collected by your flying fist: ❤️ hearts, ⭐ stars, 💣 bombs, and powerups.
+  Grabbing one means aiming off the bot's line — risk and reward.
+- **Powerups:** 🍄 Giant Fist · 🎯 Focus (wider timing) · 🧲 Magnet · 🛡️ Shield · 💎 Double Points
+
+### Modes
+| Mode | Goal |
+|------|------|
+| ♾️ Endless Rally | Survive as long as you can; opponents get faster and trickier |
+| 👑 Boss Bumps | Beat 5 bosses — PERFECT hits hurt them most |
+| ⚔️ Duel | First to 3 round wins against a bot |
+| 📅 Daily Challenge | A date-seeded run, the same for everyone that day |
+
+### Opponents
+Rookie · Trickster (fake wind-ups) · Speedster · Bruiser (big and slow) · Ninja (unpredictable timing)
+
+## Building and running
+
+**Requirements:** macOS, Xcode 15+, [Homebrew](https://brew.sh), iOS 17+ simulator or device.
+
+```sh
+brew install xcodegen        # one-time
+./generate.sh                # creates FistBumpMania.xcodeproj from project.yml
+open FistBumpMania.xcodeproj # then press ▶ in Xcode
+```
+
+The Xcode project is **generated and git-ignored** — `project.yml` is the source of
+truth. Re-run `./generate.sh` after adding or removing source files.
+(`generate.sh` also downgrades the project format so Xcode 15.x can open it;
+that step is harmless on newer Xcode.)
+
+To run on a real iPhone, select your device in Xcode and set your Apple ID under
+*Signing & Capabilities* (a free account works for testing).
+
+### Tests
+```sh
+xcodebuild -project FistBumpMania.xcodeproj -scheme FistBumpMania \
+  -destination 'platform=iOS Simulator,name=iPhone 15' test
+```
+Unit tests cover grading windows, scoring/combo/health rules, powerups, and the seeded RNG.
+
+### Debug autopilot
+Debug builds accept launch arguments for simulator soak testing:
+`-autoplay` (a bot plays for you) and `-mode endless|boss|duel|daily` (skip the menu).
+These are compiled out of release builds.
+
+## Project layout
+```
+project.yml                 XcodeGen spec (source of truth for the Xcode project)
+generate.sh                 Regenerates the Xcode project
+FistBumpMania/
+  FistBumpManiaApp.swift    SwiftUI entry point hosting the SpriteKit scenes
+  Game/                     Game logic: GameScene, grading, state, bots, modes, pickups, RNG, storage
+  UI/                       HUD, effects/haptics, menu scene, art loading
+  Assets.xcassets/          App icon and (future) artwork
+FistBumpManiaTests/         Unit tests
+PLAN.md                     Design, architecture, milestones, decisions
+ART.md                      How to swap in real artwork
+```
+
+Built with **Swift**, **SpriteKit** (gameplay) and **SwiftUI** (app shell). Gameplay uses a
+manual, delta-time simulation instead of SpriteKit physics so timing stays deterministic.
+
+## Using your own art
+The game falls back to emoji and a gradient, but real images are picked up automatically —
+drop PNGs into `Assets.xcassets` named `fist_player`, `fist_bot`, and `background`.
+Details and free-asset sources are in [ART.md](ART.md).
+
+## Roadmap
+- [x] M1 Core loop · M2 Vertical aiming · M3 Hazards & powerups · M4 Bots & modes
+- [ ] M5 Real art, sound, polish, accessibility
+- [ ] M6 Game Center leaderboards and online 1v1
+- [ ] M7 App Store release
+
+Full details in [PLAN.md](PLAN.md).
+
+## License
+Not yet decided. Until a license is added, all rights are reserved.
