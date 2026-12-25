@@ -70,7 +70,7 @@ extension GameScene {
             Audio.play(.comboUp)
         }
 
-        if mode == .boss {
+        if boss != nil {
             let dmg = grade.bossDamage
             let wasAngry = angry
             bossHP = max(0, bossHP - dmg)
@@ -89,7 +89,7 @@ extension GameScene {
         if mode == .duel {
             if grade >= .great { duelYou += 1 } else { duelBot += 1 }
         }
-        finishRound(delay: 0.75)
+        finishRound(delay: 0.75, success: grade >= .good)
     }
 
     func resolveTooEarly() {
@@ -127,7 +127,7 @@ extension GameScene {
         Haptics.success()
         Audio.play(.dodge)
         if mode == .duel { duelYou += 1 }
-        finishRound(delay: 0.6)
+        finishRound(delay: 0.6, success: true)
     }
 
     /// Takes a heart (or spends a shield).
@@ -146,14 +146,15 @@ extension GameScene {
 
     func botWinsRound() { if mode == .duel { duelBot += 1 } }
 
-    func finishRound(delay: TimeInterval) {
+    /// `success` only matters in the tutorial.
+    func finishRound(delay: TimeInterval, success: Bool = false) {
         powerups.endRound()
         decoyFist.isHidden = true
         decoyLine.isHidden = true
         botFist.alpha = 1
         roundsPlayed += 1
         var delay = delay
-        if state.endRound() {
+        if lesson == nil, state.endRound() {
             effects.popup("🔥 FEVER! 🔥", at: CGPoint(x: size.width / 2, y: size.height * 0.2), color: .orange, size: 42, life: 1.4)
             Audio.play(.fever)
             Haptics.heavy()
@@ -166,6 +167,13 @@ extension GameScene {
         roundIndex += 1
 
         nextStep = .round
+        if lesson != nil {
+            finishLessonRound(success: success)
+            timer = delay
+            setPhase(.resolved)
+            refreshHUD()
+            return
+        }
         switch mode {
         case .endless, .daily:
             if state.health <= 0 { nextStep = .over(title: "GAME OVER", won: false) }
@@ -190,6 +198,8 @@ extension GameScene {
         switch nextStep {
         case .round:
             beginRound()
+        case .nextLesson:
+            advanceLesson()
         case .nextBoss:
             bossIndex += 1
             bossHP = Campaign.bosses[bossIndex].hp
@@ -227,6 +237,7 @@ extension GameScene {
         guard on != (feverGlow.alpha > 0) else { return }
         feverGlow.removeAllActions()
         feverGlow.alpha = on ? 0.8 : 0
+        Audio.hurryMusic(on)
         if on && !Effects.calm {
             feverGlow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.4, duration: 0.35), .fadeAlpha(to: 0.9, duration: 0.35)])))
         }
@@ -235,6 +246,7 @@ extension GameScene {
     func refreshHUD() {
         var m = HUDModel()
         m.visible = phase != .intro
+        m.teaching = lesson != nil
         m.score = state.score
         m.combo = state.combo
         m.multiplier = state.multiplier

@@ -71,18 +71,38 @@ enum SoundSynth {
 
     /// Mono samples in -1...1.
     static func samples(for e: SoundEffect) -> [Float] {
-        let vs = voices(for: e)
+        render(voices(for: e), sampleRate: sampleRate)
+    }
+
+    static func wav(for e: SoundEffect) -> Data {
+        wav(samples: samples(for: e), sampleRate: sampleRate)
+    }
+
+    /// Mixes voices. With a `loopLength` (seconds), notes that ring past the end carry on at the start.
+    static func render(_ vs: [Voice], sampleRate: Double, loopLength: Double? = nil) -> [Float] {
         let total = vs.map { $0.start + $0.length }.max() ?? 0
-        var out = [Double](repeating: 0, count: Int(total * sampleRate) + 1)
+        let count = loopLength.map { Int($0 * sampleRate) } ?? Int(total * sampleRate) + 1
+        var out = [Double](repeating: 0, count: count)
         for v in vs {
             let n = Int(v.length * sampleRate)
             let offset = Int(v.start * sampleRate)
+            let slides = v.from != v.to
+            var hz = v.from
+            var smoothing = 1 - exp(-2 * .pi * hz / sampleRate)
             var phase = 0.0
             var smoothed = 0.0
             var noise = SplitMix64(state: 42)
-            for i in 0..<n where offset + i < out.count {
+            for i in 0..<n {
+                var at = offset + i
+                if at >= count {
+                    guard loopLength != nil else { break }
+                    at %= count
+                }
                 let t = Double(i) / Double(n)
-                let hz = v.from * pow(v.to / v.from, t)
+                if slides {
+                    hz = v.from * pow(v.to / v.from, t)
+                    if v.wave == .noise { smoothing = 1 - exp(-2 * .pi * hz / sampleRate) }
+                }
                 phase += hz / sampleRate
                 let x = phase - floor(phase)
                 let raw: Double
@@ -92,21 +112,19 @@ enum SoundSynth {
                 case .square: raw = x < 0.5 ? 0.6 : -0.6
                 case .noise:
                     let white = Double(noise.next() >> 11) * 0x1p-53 * 2 - 1
-                    let k = 1 - exp(-2 * .pi * hz / sampleRate)
-                    smoothed += k * (white - smoothed)
+                    smoothed += smoothing * (white - smoothed)
                     raw = smoothed * 1.6
                 }
                 let attack = min(1, Double(i) / (0.003 * sampleRate))
                 let release = min(1, Double(n - i) / (0.008 * sampleRate))
-                out[offset + i] += raw * v.gain * attack * release * exp(-v.decay * t)
+                out[at] += raw * v.gain * attack * release * exp(-v.decay * t)
             }
         }
         return out.map { Float(tanh($0)) }
     }
 
     /// 16-bit mono WAV file contents.
-    static func wav(for e: SoundEffect) -> Data {
-        let s = samples(for: e)
+    static func wav(samples s: [Float], sampleRate: Double) -> Data {
         var d = Data()
         func u32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
         func u16(_ v: UInt16) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }

@@ -9,14 +9,14 @@ import Foundation
 struct RoundPlan: Equatable {
     static let maxWindups = 4
 
-    let height: Double        // 0 = lowest lane position, 1 = highest
+    private(set) var height: Double        // 0 = lowest lane position, 1 = highest
     let bobPhase: Double      // radians
-    let wait: Double          // seconds before the first wind-up
-    let windupRoll: Double    // -1...1, scaled by the bot's jitter
+    private(set) var wait: Double          // seconds before the first wind-up
+    private(set) var windupRoll: Double    // -1...1, scaled by the bot's jitter
     let hazardRoll: Double
-    let feintRolls: [Double]  // one per wind-up; after the last there are no more feints
+    private(set) var feintRolls: [Double]  // one per wind-up; after the last there are no more feints
     let feintWaits: [Double]
-    let orbRoll: Double
+    private(set) var orbRoll: Double
     let orbHeight: Double
     let orb: OrbKind
     let moveRoll: Double      // which boss move
@@ -41,6 +41,17 @@ struct RoundPlan: Equatable {
     static func daily(day: Int, round: Int) -> RoundPlan {
         let seed = UInt64(day) &* 1_000_003 &+ UInt64(round)
         return RoundPlan(rng: GameRNG(seed: seed), allowHearts: true)
+    }
+
+    /// A tutorial round: calm, with no feints and no orb.
+    static func lesson(height: Double) -> RoundPlan {
+        var p = RoundPlan(rng: GameRNG(seed: 1), allowHearts: false)
+        p.height = height
+        p.wait = 0.9
+        p.windupRoll = 0
+        p.feintRolls = []
+        p.orbRoll = 1
+        return p
     }
 
     func feints(windup: Int, chance: Double) -> Bool {

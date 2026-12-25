@@ -31,6 +31,8 @@ shoot settings 4 1 -screen settings
 shoot skins 4 1 -screen skins
 shoot gameover 4 1 -mode boss -gameover
 
+shoot tutorial 3 6 -mode duel -tutorial -autoplay
+
 if [ "$SET" = layout ]; then
   shoot bosses 4 1 -screen bosses
   shoot boss8-champ 3 3 -boss 8 -autoplay

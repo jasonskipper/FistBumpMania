@@ -8,8 +8,12 @@ final class GameScene: SKScene {
 
     // MARK: - Types
 
-    enum Phase { case intro, waiting, windup, flying, resolved, between, gameOver }
-    enum Next { case round, nextBoss, over(title: String, won: Bool) }
+    enum Phase {
+        case intro, waiting, windup, flying, resolved, between, gameOver
+        case practice   // tutorial: line up, no punching
+        case hold       // tutorial: frozen until you let go
+    }
+    enum Next { case round, nextBoss, nextLesson, over(title: String, won: Bool) }
 
     // MARK: - Config
 
@@ -37,6 +41,8 @@ final class GameScene: SKScene {
     let bannerLabel = SKLabelNode()
     let subLabel = SKLabelNode()
     let hintLabel = SKLabelNode()
+    let coachLabel = SKLabelNode()
+    let skipButton = SKNode()
     var effects: Effects!
     var orb: OrbNode?
     var built = false
@@ -57,6 +63,13 @@ final class GameScene: SKScene {
     var isSecondPunch = false   // this round follows straight on from the last
     var secondPunchNext = false
     var heldPlan: RoundPlan?    // round waiting behind a first-time tip
+    // Tutorial
+    var teaching: Bool          // play the tutorial before the first run
+    var lesson: Lesson?
+    var lessonRound = 0
+    var lessonWins = 0
+    var aimHeld: TimeInterval = 0
+    var startsAfterBanner = false
     var roundsPlayed = 0        // since the scene opened, across retries
     #if DEBUG
     /// Test hook: `-hazard ice` puts that hazard in every round.
@@ -117,6 +130,7 @@ final class GameScene: SKScene {
     // MARK: - Difficulty
 
     var level: Int {
+        if lesson != nil { return 1 }
         switch mode {
         case .endless: return 1 + state.bumps / 4
         case .daily: return 1 + roundIndex / 4   // by round, so it is the same for everyone
@@ -124,15 +138,20 @@ final class GameScene: SKScene {
         case .duel: return 3 + duelRounds / 2
         }
     }
-    var boss: Boss? { mode == .boss ? Campaign.bosses[min(bossIndex, Campaign.bosses.count - 1)] : nil }
+    var boss: Boss? { mode == .boss && lesson == nil ? Campaign.bosses[min(bossIndex, Campaign.bosses.count - 1)] : nil }
     var angry: Bool { boss?.isAngry(hp: bossHP) ?? false }
-    var flySpeed: CGFloat { min(480 + CGFloat(level - 1) * 28, 900) * profile.speedScale * (angry ? 1.1 : 1) }
-    var baseWindup: Double { max(0.65 - Double(level - 1) * 0.03, 0.28) * profile.windupScale * (angry ? 0.88 : 1) }
+    var isRally: Bool { mode == .endless || mode == .daily }
+    var difficulty: Double { isRally && lesson == nil ? Difficulty.rally(level: level).level : Double(level) }
+    var flySpeed: CGFloat { Difficulty.speed(difficulty) * profile.speedScale * (angry ? 1.1 : 1) }
+    var baseWindup: Double {
+        Difficulty.windup(difficulty) * profile.windupScale * (angry ? 0.88 : 1) * (lesson != nil ? 1.4 : 1)
+    }
 
     // MARK: - Init
 
-    init(size: CGSize, mode: GameMode, startBoss: Int = 0) {
+    init(size: CGSize, mode: GameMode, startBoss: Int = 0, teaching: Bool = false) {
         self.mode = mode
+        self.teaching = teaching
         self.startBoss = startBoss
         super.init(size: size)
         scaleMode = .resizeFill
@@ -222,8 +241,30 @@ final class GameScene: SKScene {
         hintLabel.zPosition = 30
         world.addChild(hintLabel)
 
+        coachLabel.numberOfLines = 0
+        coachLabel.verticalAlignmentMode = .top
+        coachLabel.zPosition = 30
+        coachLabel.alpha = 0
+        world.addChild(coachLabel)
+
+        let skip = SKLabelNode(text: "SKIP ›")
+        skip.fontName = gameFont
+        skip.fontSize = 18
+        skip.fontColor = UIColor(white: 1, alpha: 0.7)
+        skip.verticalAlignmentMode = .center
+        skip.name = GameScene.skipName
+        let touchArea = SKSpriteNode(color: .clear, size: CGSize(width: 100, height: 48))
+        touchArea.name = GameScene.skipName
+        skipButton.addChild(touchArea)
+        skipButton.addChild(skip)
+        skipButton.zPosition = 31
+        skipButton.isHidden = true
+        world.addChild(skipButton)
+
+        Audio.music(mode == .boss ? .boss : .game)
         layout()
         showIntro()
+        if teaching { startGame() }
         #if DEBUG
         // Test hook: `-gameover` shows the end of a run.
         if ProcessInfo.processInfo.arguments.contains("-gameover") {
@@ -273,6 +314,9 @@ final class GameScene: SKScene {
         subLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.78 - 80)
         subLabel.preferredMaxLayoutWidth = min(size.width - 24, 380)
         hintLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.17)
+        coachLabel.preferredMaxLayoutWidth = size.width - 24
+        coachLabel.position = CGPoint(x: size.width / 2, y: size.height - top - 32)
+        skipButton.position = CGPoint(x: size.width - 48, y: size.height - top - 12)
         applyPositions()
         refreshHUD()
     }
@@ -332,7 +376,14 @@ final class GameScene: SKScene {
         subLabel.alpha = 0
         hintLabel.removeAllActions()
         hintLabel.alpha = 0
-        if mode == .boss { introduceBoss() } else { beginRound() }
+        startsAfterBanner = false
+        if teaching {
+            startLesson(.aim)
+        } else if mode == .boss {
+            introduceBoss()
+        } else {
+            beginRound()
+        }
     }
 
     func introduceBoss() {
@@ -359,8 +410,9 @@ final class GameScene: SKScene {
     }
 
     func profileForRound() -> BotProfile {
+        if lesson != nil { return .rookie }
         switch mode {
-        case .endless, .daily: return BotProfile.all[((level - 1) / 3) % BotProfile.all.count]
+        case .endless, .daily: return Difficulty.rally(level: level).profile
         case .boss: return boss?.profile ?? .rookie
         case .duel: return duelProfile
         }
@@ -374,7 +426,7 @@ final class GameScene: SKScene {
         slowMoLeft = 0
         world.speed = 1
         profile = profileForRound()
-        plan = heldPlan ?? (mode == .daily
+        plan = lesson.map(lessonPlan) ?? heldPlan ?? (mode == .daily
             ? RoundPlan.daily(day: dailyDay, round: roundIndex)
             : RoundPlan(rng: rng, allowHearts: state.health < GameState.maxHealth))
         heldPlan = nil
@@ -384,7 +436,8 @@ final class GameScene: SKScene {
         #if DEBUG
         hazard = forcedHazard ?? hazard
         #endif
-        if let h = hazard, !Store.seenTips.contains(h.rawValue) {
+        if let lesson { hazard = lesson == .dodge ? .spike : nil }
+        if let h = hazard, lesson == nil, !Store.seenTips.contains(h.rawValue) {
             // First time: explain it, then play this same round.
             Store.seenTips.insert(h.rawValue)
             heldPlan = plan
@@ -439,6 +492,7 @@ final class GameScene: SKScene {
         guideLine.alpha = 0
         spawnOrb()
         setPhase(.waiting)
+        if lesson == .aim { beginAimPractice() }
         refreshHUD()
     }
 
@@ -502,12 +556,13 @@ final class GameScene: SKScene {
         guard let t = touches.first else { return }
         let p = t.location(in: self)
         if isMenuButton(at: p) { exitToMenu(); return }
+        if lesson != nil, nodes(at: p).contains(where: { $0.name == GameScene.skipName }) { skipTutorial(); return }
         switch phase {
         case .intro:
             startGame()
         case .gameOver:
             if lastUpdate - phaseEnteredAt > 0.7 { startGame() }
-        case .waiting, .windup, .flying:
+        case .waiting, .windup, .flying, .practice, .hold:
             aiming = true
             lastTouchY = p.y
         case .between:
@@ -528,6 +583,9 @@ final class GameScene: SKScene {
         guard aiming else { return }
         aiming = false
         switch phase {
+        case .hold: releaseFromHold()
+        case .waiting where lesson == .release, .windup where lesson == .release:
+            effects.popup("NOT YET! KEEP HOLDING", at: CGPoint(x: size.width / 2, y: size.height * 0.2), color: .orange, size: 24)
         case .waiting, .windup, .flying: launchPlayer()
         default: break
         }
@@ -586,12 +644,15 @@ final class GameScene: SKScene {
         }
 
         switch phase {
-        case .intro, .gameOver:
+        case .intro, .gameOver, .hold:
             break
+
+        case .practice:
+            updateAimPractice(dt)
 
         case .between:
             timer -= dt
-            if timer <= 0 { beginRound() }
+            if timer <= 0 { startsAfterBanner ? startGame() : beginRound() }
 
         case .waiting:
             let bob = bossMove == .mirror ? laneMin + laneMax - sim.playerY : clampY(botBase + botAmp * sin(CGFloat(roundClock) * 2 * .pi / 2.6 + botPhase))
@@ -651,12 +712,7 @@ final class GameScene: SKScene {
         }
         if bossMove == .stomp && windupIndex == 0 { stomp() }
         // Lock onto the current height and show the guide line.
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: 0, y: sim.botY))
-        path.addLine(to: CGPoint(x: size.width, y: sim.botY))
-        guideLine.path = path
-        guideLine.strokeColor = hazard?.lineColor ?? UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1)
-        guideLine.lineWidth = 3
+        let path = drawGuideLine()
         guideLine.alpha = 0.25
         if hazard == .decoy {
             var shift = CGAffineTransform(translationX: 0, y: decoyOffset)
@@ -667,6 +723,18 @@ final class GameScene: SKScene {
             decoyLine.isHidden = false
         }
         setPhase(.windup)
+    }
+
+    /// A line across the screen at the opponent's height.
+    @discardableResult
+    func drawGuideLine() -> CGPath {
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: 0, y: sim.botY))
+        path.addLine(to: CGPoint(x: size.width, y: sim.botY))
+        guideLine.path = path
+        guideLine.strokeColor = hazard?.lineColor ?? UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1)
+        guideLine.lineWidth = 3
+        return path
     }
 
     // MARK: - Hazards and boss moves
@@ -695,6 +763,7 @@ final class GameScene: SKScene {
 
     func finishWindup() {
         botJitter = 0
+        if lesson == .release { holdForRelease(); return }
         if willFeint {
             willFeint = false
             effects.popup("FEINT!", at: CGPoint(x: sim.botX - 10, y: sim.botY + fistSize * 0.9), color: .orange, size: 24, life: 0.6)

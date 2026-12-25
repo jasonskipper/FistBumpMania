@@ -12,10 +12,12 @@ fist bump. Miss and you take the hit.
   <img src="docs/screenshots/skins.png" width="260" alt="Skin shop">
 </p>
 
-> **Status:** playable prototype (milestones 1–5 of 7). Art is placeholder emoji
-> and there is no music yet. See [PLAN.md](PLAN.md) for the roadmap.
+> **Status:** playable prototype (milestones 1–7 of 11). Art is placeholder emoji.
+> See [PLAN.md](PLAN.md) for the roadmap.
 
 ## How to play
+
+The first game starts with a short playable tutorial. Replay it any time from Settings.
 
 1. Watch the opponent. It wanders up and down, then **locks onto a height**
    (a colored guide line appears) and winds up.
@@ -51,7 +53,7 @@ Every 100 points earns a coin. Spend them on fist skins: Ice, Golden, Robot, Fla
 Skins are cosmetic only, and coins can't be bought.
 
 ### Settings
-Sound, haptics, and **Reduced Effects** (no shaking, flashing or slow-mo). The iPhone's own
+Sound, music, haptics, and **Reduced Effects** (no shaking, flashing or slow-mo). The iPhone's own
 Reduce Motion setting is respected too.
 
 ### Opponents
@@ -89,7 +91,7 @@ for release, autoplay the game on a large and a small iPhone, and save screensho
 ### Debug autopilot
 Debug builds accept launch arguments for simulator soak testing:
 `-autoplay` (a bot plays for you) and `-mode endless|boss|duel|daily` (skip the menu).
-Also `-screen settings|skins|bosses`, `-boss 1..8`, `-hazard spike|wind|ice|decoy`, `-fever`, `-skin ice|golden|robot|flaming` (resets coins), and `-gameover` (with `-mode`).
+Also `-screen settings|skins|bosses`, `-boss 1..8`, `-hazard spike|wind|ice|decoy`, `-fever`, `-tutorial` (with `-mode`), `-skin ice|golden|robot|flaming` (resets coins), and `-gameover` (with `-mode`).
 These are compiled out of release builds.
 
 ## Project layout
@@ -117,8 +119,9 @@ Details and free-asset sources are in [ART.md](ART.md).
 ## Roadmap
 - [x] M1 Core loop · M2 Vertical aiming · M3 Hazards & powerups · M4 Bots & modes
 - [x] M5 Sound, settings, impact effects, coins and skins, accessibility
-- [ ] M6 Boss moves, new hazards, Fever, achievements, daily sharing, music
-- [ ] M7 Real art · M8 Game Center and online 1v1 · M9 App Store release
+- [x] M6 Boss moves, new bosses and hazards, Fever
+- [x] M7 Music, tutorial, smoother difficulty
+- [ ] M8 Real art · M9 Achievements, streaks, sharing · M10 Game Center · M11 App Store launch
 
 Full details in [PLAN.md](PLAN.md).
 

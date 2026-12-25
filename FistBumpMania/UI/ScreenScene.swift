@@ -25,6 +25,7 @@ class ScreenScene: SKScene {
     override func didMove(to view: SKView) {
         backgroundColor = UIColor(red: 0.07, green: 0.08, blue: 0.16, alpha: 1)
         rebuild()
+        Audio.music(.menu)
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
