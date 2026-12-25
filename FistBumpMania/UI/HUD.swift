@@ -3,6 +3,7 @@ import UIKit
 
 struct HUDModel {
     var visible = true
+    var teaching = false   // only the menu button
     var score = 0
     var combo = 0
     var multiplier = 1
@@ -101,6 +102,7 @@ final class HUD: SKNode {
 
     func refresh(_ m: HUDModel) {
         isHidden = !m.visible
+        for l in [score, combo, level, hearts, power, bossName, duel] { l.isHidden = m.teaching }
         score.text = "\(m.score)"
         combo.text = m.combo > 1 ? "COMBO x\(m.multiplier)" : ""
         level.text = m.duel == nil ? "LEVEL \(m.level)" : ""

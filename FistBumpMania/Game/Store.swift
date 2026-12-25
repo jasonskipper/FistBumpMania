@@ -52,6 +52,17 @@ enum Store {
         set { d.set(newValue, forKey: "sound") }
     }
 
+    static var musicOn: Bool {
+        get { d.object(forKey: "music") as? Bool ?? true }
+        set { d.set(newValue, forKey: "music") }
+    }
+
+    /// The tutorial was finished or skipped.
+    static var tutorialDone: Bool {
+        get { d.bool(forKey: "tutorialDone") }
+        set { d.set(newValue, forKey: "tutorialDone") }
+    }
+
     /// No shaking, flashing or slow motion.
     static var reduceEffects: Bool {
         get { d.bool(forKey: "reduceEffects") }

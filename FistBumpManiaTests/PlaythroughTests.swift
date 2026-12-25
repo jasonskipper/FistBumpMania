@@ -28,6 +28,48 @@ final class PlaythroughTests: StoreTestCase {
         }
     }
 
+    /// The autopilot learns every lesson, then the chosen mode starts by itself.
+    func testTutorialLeadsIntoEveryMode() {
+        for mode in GameMode.allCases {
+            Store.tutorialDone = false
+            let scene = GameScene(size: size, mode: mode, teaching: true)
+            play(scene, seconds: 60)
+            XCTAssertTrue(Store.tutorialDone, mode.title)
+            XCTAssertNil(scene.lesson, mode.title)
+            XCTAssertGreaterThan(scene.roundsPlayed, 8, mode.title)
+        }
+    }
+
+    func testTutorialCostsNothingAndNobodyGetsStuck() {
+        // Never touch the screen: lessons with punches move on after a few tries.
+        let scene = GameScene(size: size, mode: .duel, teaching: true)
+        scene.didMove(to: SKView(frame: CGRect(origin: .zero, size: size)))
+        scene.startLesson(.punch)
+        for frame in 1...(60 * 60) where scene.lesson == .punch { scene.update(100 + Double(frame) / 60) }
+        XCTAssertEqual(scene.lesson, .dodge)
+        XCTAssertEqual(scene.state.health, GameState.startHealth)
+        XCTAssertEqual(scene.state.score, 0)
+        XCTAssertEqual(scene.duelBot, 0)
+        scene.skipTutorial()
+        XCTAssertTrue(Store.tutorialDone)
+        XCTAssertNil(scene.lesson)
+    }
+
+    func testReleaseLessonFreezesUntilYouLetGo() {
+        let scene = GameScene(size: size, mode: .endless, teaching: true)
+        scene.didMove(to: SKView(frame: CGRect(origin: .zero, size: size)))
+        scene.startLesson(.release)
+        var t = 100.0
+        func wait(_ seconds: Int) { for _ in 0..<(seconds * 60) { t += 1.0 / 60; scene.update(t) } }
+        wait(10)
+        XCTAssertEqual(scene.phase, .hold)
+        scene.targetY = scene.sim.botY
+        wait(1)
+        scene.releaseFromHold()
+        wait(1)
+        XCTAssertEqual(scene.lessonWins, 1, "letting go then is a clean hit")
+    }
+
     func testEveryBossKeepsGoing() {
         for (i, boss) in Campaign.bosses.enumerated() {
             let scene = GameScene(size: size, mode: .boss, startBoss: i)
