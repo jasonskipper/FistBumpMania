@@ -10,8 +10,8 @@ fist bump. Miss and you take the hit.
   <img src="docs/screenshots/boss-bump.png" width="260" alt="A GREAT bump against a boss">
 </p>
 
-> **Status:** playable prototype (milestones 1–4 of 7). Art is placeholder emoji
-> and there is no sound yet. See [PLAN.md](PLAN.md) for the roadmap.
+> **Status:** playable prototype (milestones 1–5 of 7). Art is placeholder emoji
+> and there is no music yet. See [PLAN.md](PLAN.md) for the roadmap.
 
 ## How to play
 
@@ -37,6 +37,14 @@ Miss, punch too early, or get hit and you lose a heart. Three PERFECTs in a row 
 | 👑 Boss Bumps | Beat 5 bosses — PERFECT hits hurt them most |
 | ⚔️ Duel | First to 3 round wins against a bot |
 | 📅 Daily Challenge | A date-seeded run, the same for everyone that day |
+
+### Coins and skins
+Every 100 points earns a coin. Spend them on fist skins: Ice, Golden, Robot, Flaming.
+Skins are cosmetic only, and coins can't be bought.
+
+### Settings
+Sound, haptics, and **Reduced Effects** (no shaking, flashing or slow-mo). The iPhone's own
+Reduce Motion setting is respected too.
 
 ### Opponents
 Rookie · Trickster (fake wind-ups) · Speedster · Bruiser (big and slow) · Ninja (unpredictable timing)
@@ -66,9 +74,13 @@ xcodebuild -project FistBumpMania.xcodeproj -scheme FistBumpMania \
 ```
 Unit tests cover grading windows, scoring/combo/health rules, powerups, and the seeded RNG.
 
+Every push also runs these tests on GitHub's Mac runners, on a large and a small iPhone,
+autoplays each mode, and saves screenshots to the run's page (see `.github/workflows/ios.yml`).
+
 ### Debug autopilot
 Debug builds accept launch arguments for simulator soak testing:
 `-autoplay` (a bot plays for you) and `-mode endless|boss|duel|daily` (skip the menu).
+Also `-screen settings|skins`, `-skin ice|golden|robot|flaming` (resets coins), and `-gameover` (with `-mode`).
 These are compiled out of release builds.
 
 ## Project layout
@@ -95,7 +107,8 @@ Details and free-asset sources are in [ART.md](ART.md).
 
 ## Roadmap
 - [x] M1 Core loop · M2 Vertical aiming · M3 Hazards & powerups · M4 Bots & modes
-- [ ] M5 Real art, sound, polish, accessibility
+- [x] M5 Sound, settings, impact effects, coins and skins, accessibility
+- [ ] Real art and music
 - [ ] M6 Game Center leaderboards and online 1v1
 - [ ] M7 App Store release
 

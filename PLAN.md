@@ -158,7 +158,7 @@ App Store Connect entry. Bot fallback if matchmaking times out.
 - [x] Haptics toggle on menu
 - [x] Full settings screen (M5 step 2)
 
-### M5 — Polish: sound, juice, skins, accessibility
+### M5 — Polish: sound, juice, skins, accessibility ✅ (needs a real-device playtest)
 One PR, one commit per step, in this order. Every step must pass CI before the next starts.
 
 **Step 0 — CI on GitHub's Mac runners**
@@ -201,7 +201,7 @@ One PR, one commit per step, in this order. Every step must pass CI before the n
 - Done when: CI screenshots look right on a small and a large iPhone.
 
 **Step 6 — PR write-up**
-- [ ] How to run it on a Mac, a checklist per feature, tuning values and where they live,
+- [x] How to run it on a Mac, a checklist per feature, tuning values and where they live,
       and what could not be verified automatically
 
 **Needs a person with a phone:** timing feel, sound quality, haptics, difficulty.
@@ -248,4 +248,5 @@ One PR, one commit per step, in this order. Every step must pass CI before the n
 - **Modes:** Endless Rally, Boss Bumps (5 bosses), Duel (first to 3), Daily Challenge (date-seeded RNG).
 - **Code layout:** `Game/` (pure logic + scene), `UI/` (HUD, effects, menu, art). Unit tests in `FistBumpManiaTests/` cover grading, state, powerups, RNG.
 - **Debug autopilot:** debug builds accept `-autoplay` and `-mode <endless|boss|duel|daily>` launch args for simulator soak testing (compiled out of release builds).
-- Known gaps: no sound yet, placeholder emoji art, GameScene is still large (~700 lines) and could be split further.
+- **M5:** `RoundPlan` (a round's randomness), `SoundSynth`/`Audio`, `Skins` (skins + wallet), `ScreenScene` (base for menu, settings, shop).
+- Known gaps: no music, placeholder emoji art, GameScene is still large (~700 lines) and could be split further.

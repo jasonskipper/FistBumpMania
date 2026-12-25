@@ -32,8 +32,14 @@ for screen in settings skins; do
   xcrun simctl io "$UDID" screenshot "$OUT/$screen.png"
 done
 
-for mode in endless boss duel daily; do
-  pid=$(launch -mode "$mode" -autoplay)
+pid=$(launch -mode endless -gameover)
+sleep 4
+check_alive "$pid" gameover
+xcrun simctl io "$UDID" screenshot "$OUT/gameover.png"
+
+for run in endless:flaming boss:golden duel:robot daily:ice; do
+  mode=${run%:*}
+  pid=$(launch -mode "$mode" -skin "${run#*:}" -autoplay)
   sleep 3
   for shot in 1 2 3; do
     sleep 4

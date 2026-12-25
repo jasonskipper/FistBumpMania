@@ -28,6 +28,9 @@ final class SkinsScene: ScreenScene {
             fist.size = CGSize(width: h * 0.85, height: h * 0.85)
             fist.position = CGPoint(x: -w / 2 + 50, y: 0)
             row.addChild(fist)
+            if let trail = skin.trail {
+                label(trail, size: 18, at: CGPoint(x: -w / 2 + 22, y: -h * 0.2), align: .center, name: name, in: row)
+            }
             label(skin.title, size: 20, at: CGPoint(x: -w / 2 + 100, y: 0), align: .left, name: name, in: row)
             let status = on ? "ON" : owned ? "WEAR" : "🪙 \(skin.price)"
             let bright = on || owned || wallet.coins >= skin.price

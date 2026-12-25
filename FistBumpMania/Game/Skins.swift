@@ -22,11 +22,24 @@ enum Skin: String, CaseIterable, Codable {
         switch self {
         case .classic: return nil
         case .ice: return UIColor(red: 0.35, green: 0.75, blue: 1, alpha: 1)
-        case .golden: return UIColor(red: 1, green: 0.66, blue: 0, alpha: 1)
+        case .golden: return UIColor(red: 1, green: 0.72, blue: 0.1, alpha: 1)
         case .robot: return UIColor(white: 0.6, alpha: 1)
-        case .flaming: return UIColor(red: 1, green: 0.25, blue: 0.05, alpha: 1)
+        case .flaming: return UIColor(red: 1, green: 0.3, blue: 0.05, alpha: 1)
         }
     }
+
+    /// How strongly the tint also darkens the fist (0...1); keeps bright art from going pastel.
+    var depth: CGFloat {
+        switch self {
+        case .classic, .ice: return 0
+        case .robot: return 0.4
+        case .golden: return 0.7
+        case .flaming: return 0.85
+        }
+    }
+
+    /// Polished-metal shine.
+    var isShiny: Bool { self == .golden || self == .robot }
 
     /// Small decoration that trails behind the fist.
     var trail: String? {

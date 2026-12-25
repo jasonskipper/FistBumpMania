@@ -182,6 +182,14 @@ final class GameScene: SKScene {
 
         layout()
         showIntro()
+        #if DEBUG
+        // Test hook: `-gameover` shows the end of a run.
+        if ProcessInfo.processInfo.arguments.contains("-gameover") {
+            startGame()
+            state.score = 1250
+            endGame(title: "GAME OVER", color: .red, won: false)
+        }
+        #endif
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
@@ -271,6 +279,8 @@ final class GameScene: SKScene {
         bannerLabel.position.y = size.height * 0.62
         bannerLabel.setCentered(text, size: 38, color: UIColor(red: 1, green: 0.5, blue: 0.4, alpha: 1))
         botTag.text = ""
+        playerFist.isHidden = true
+        botFist.isHidden = true
         bannerLabel.alpha = 1
         timer = 1.3
         setPhase(.between)
@@ -287,6 +297,8 @@ final class GameScene: SKScene {
 
     private func beginRound() {
         bannerLabel.alpha = 0
+        playerFist.isHidden = false
+        botFist.isHidden = false
         slowMoLeft = 0
         world.speed = 1
         profile = profileForRound()
@@ -593,6 +605,17 @@ final class GameScene: SKScene {
 
     // MARK: - Outcomes
 
+    /// Where a result message goes for a hit at height `y`: above it, or below if that would cover the HUD.
+    /// `line` 0 is the headline, then 1, 2 for the text under it.
+    private func messageY(_ y: CGFloat, line: Int = 0) -> CGFloat {
+        let hudBottom = size.height - topInset(view: view, size: size) - 6 - (mode == .boss ? 165 : 90)
+        let above = y + fistSize * 1.2 + 36 < hudBottom
+        if above {
+            return y + fistSize * [1.2, 0.75, -1.3][line]
+        }
+        return y - fistSize * [1.1, 1.5, 1.95][line]
+    }
+
     private func resolveBump() {
         let contact = CGPoint(x: (playerX + playerHalf + botX - botHalf) / 2, y: (playerY + botY) / 2)
         if spiky {
@@ -625,9 +648,9 @@ final class GameScene: SKScene {
 
         effects.boom(at: contact, size: fistSize * (grade == .perfect ? 1.6 : 1.1))
         effects.sparks(at: contact, color: grade.color)
-        effects.popup(grade.title, at: CGPoint(x: size.width / 2, y: contact.y + fistSize * 1.2), color: grade.color,
+        effects.popup(grade.title, at: CGPoint(x: size.width / 2, y: messageY(contact.y)), color: grade.color,
                       size: grade == .perfect ? 46 : 38)
-        effects.popup(detail, at: CGPoint(x: size.width / 2, y: contact.y + fistSize * 0.75), color: .white, size: 20)
+        effects.popup(detail, at: CGPoint(x: size.width / 2, y: messageY(contact.y, line: 1)), color: .white, size: 20)
         grade == .perfect ? Haptics.heavy() : Haptics.medium()
         Audio.play(.bump(grade))
         effects.shake(intensity: grade == .perfect ? 12 : 6)
@@ -640,7 +663,7 @@ final class GameScene: SKScene {
             world.speed = CGFloat(GameScene.slowMoSpeed)
         }
         if state.multiplier > oldMultiplier {
-            effects.popup("🔥 COMBO x\(state.multiplier)!", at: CGPoint(x: size.width / 2, y: contact.y - fistSize * 1.3),
+            effects.popup("🔥 COMBO x\(state.multiplier)!", at: CGPoint(x: size.width / 2, y: messageY(contact.y, line: 2)),
                           color: Grade.perfect.color, size: 28, life: 1)
             Audio.play(.comboUp)
         }
@@ -661,7 +684,7 @@ final class GameScene: SKScene {
 
     private func resolveTooEarly() {
         let p = CGPoint(x: (playerX + botX) / 2, y: (playerY + botY) / 2)
-        effects.popup("TOO EARLY!", at: CGPoint(x: size.width / 2, y: p.y + fistSize * 1.2), color: .orange, size: 34)
+        effects.popup("TOO EARLY!", at: CGPoint(x: size.width / 2, y: messageY(p.y)), color: .orange, size: 34)
         effects.sparks(at: p, color: .orange)
         damage(nil, color: .orange, at: p)
         botWinsRound()
@@ -670,7 +693,7 @@ final class GameScene: SKScene {
 
     private func resolveOuch() {
         let p = CGPoint(x: playerX + playerHalf, y: playerY)
-        effects.popup("OUCH!", at: CGPoint(x: size.width / 2, y: p.y + fistSize * 1.2), color: .red, size: 40)
+        effects.popup("OUCH!", at: CGPoint(x: size.width / 2, y: messageY(p.y)), color: .red, size: 40)
         effects.sparks(at: p, color: .red)
         damage(nil, color: .red, at: p)
         effects.flash(color: .red)
@@ -681,7 +704,7 @@ final class GameScene: SKScene {
     private func resolvePassed() {
         if spiky { resolveDodge(); return }
         let msg = playerY > botY ? "MISSED — TOO HIGH!" : "MISSED — TOO LOW!"
-        effects.popup(msg, at: CGPoint(x: size.width / 2, y: max(playerY, botY) + fistSize * 1.1), color: .orange, size: 28)
+        effects.popup(msg, at: CGPoint(x: size.width / 2, y: messageY(max(playerY, botY))), color: .orange, size: 28)
         damage(nil, color: .orange, at: CGPoint(x: size.width / 2, y: (playerY + botY) / 2))
         botWinsRound()
         finishRound(delay: 0.8)
@@ -691,7 +714,7 @@ final class GameScene: SKScene {
         state.bumps += 1
         state.combo += 1
         state.score += 75 * state.multiplier * (powerups.isActive(.double) ? 2 : 1)
-        effects.popup("DODGED!", at: CGPoint(x: size.width / 2, y: playerY + fistSize * 1.2), color: Grade.great.color, size: 42)
+        effects.popup("DODGED!", at: CGPoint(x: size.width / 2, y: messageY(playerY)), color: Grade.great.color, size: 42)
         effects.sparks(at: CGPoint(x: playerRestX + fistSize, y: playerY), color: Grade.great.color)
         Haptics.success()
         Audio.play(.dodge)
@@ -701,7 +724,7 @@ final class GameScene: SKScene {
 
     /// Takes a heart (or spends a shield).
     private func damage(_ text: String?, color: UIColor, at p: CGPoint) {
-        if let text { effects.popup(text, at: CGPoint(x: size.width / 2, y: p.y + fistSize * 1.2), color: color, size: 36) }
+        if let text { effects.popup(text, at: CGPoint(x: size.width / 2, y: messageY(p.y)), color: color, size: 36) }
         if powerups.consumeShield() {
             effects.popup("SHIELD BLOCKED!", at: CGPoint(x: size.width / 2, y: p.y + fistSize * 0.7), color: .cyan, size: 24)
             Haptics.medium()
