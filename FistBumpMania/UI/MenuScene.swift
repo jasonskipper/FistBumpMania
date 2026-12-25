@@ -119,6 +119,14 @@ final class MenuScene: SKScene {
         haptics.position = CGPoint(x: size.width / 2, y: 50)
         haptics.name = "haptics"
         addChild(haptics)
+
+        let info = Bundle.main.infoDictionary
+        let version = SKLabelNode(text: "v\(info?["CFBundleShortVersionString"] as? String ?? "?")")
+        version.fontName = gameFont
+        version.fontSize = 12
+        version.fontColor = UIColor(white: 1, alpha: 0.45)
+        version.position = CGPoint(x: size.width / 2, y: 28)
+        addChild(version)
     }
 
     private func buttonName(at p: CGPoint) -> String? {
