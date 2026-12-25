@@ -9,10 +9,14 @@ extension GameScene {
         lesson = l
         lessonRound = 0
         lessonWins = 0
-        coachLabel.setCentered(l.title + "\n" + l.coach, size: 20, color: .white)
+        showCoach(l)
         coachLabel.alpha = 1
         skipButton.isHidden = false
         beginRound()
+    }
+
+    private func showCoach(_ l: Lesson) {
+        coachLabel.setCentered(l.title + "\n" + l.coach, size: 20, color: .white)
     }
 
     /// Fixed, slow rounds.
@@ -45,12 +49,14 @@ extension GameScene {
     /// Time stops at the exact moment to punch.
     func holdForRelease() {
         setPhase(.hold)
-        effects.popup("NOW! LET GO!", at: CGPoint(x: size.width / 2, y: size.height * 0.2), color: Grade.perfect.color, size: 36, life: 1.4)
+        // Stays up for as long as the game waits.
+        coachLabel.setCentered("NOW!\nLET GO!", size: 32, color: Grade.perfect.color)
         Haptics.medium()
         Audio.play(.tap)
     }
 
     func releaseFromHold() {
+        if let lesson { showCoach(lesson) }
         sim.botLaunched = true
         setPhase(.flying)
         launchPlayer()

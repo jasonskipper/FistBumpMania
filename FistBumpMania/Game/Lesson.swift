@@ -19,7 +19,7 @@ enum Lesson: Int, CaseIterable {
         case .aim: return "Hold and drag up or down.\nMeet the red line."
         case .release: return "Line up and keep holding.\nLet go when time stops."
         case .punch: return "Now without the pause.\nLet go right as it punches!"
-        case .dodge: return "Purple fists have spikes!\nMove off the line and don't let go."
+        case .dodge: return "Purple fists have spikes!\nMove off the line. Don't let go!"
         }
     }
 
