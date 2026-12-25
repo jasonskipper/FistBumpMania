@@ -44,11 +44,11 @@ enum OrbKind: Equatable {
         }
     }
 
-    /// Weighted random pick. Hearts only appear when you are hurt.
-    static func random(health: Int, rng: GameRNG) -> OrbKind {
+    /// Weighted random pick.
+    static func random(allowHearts: Bool, rng: GameRNG) -> OrbKind {
         var table: [(OrbKind, Double)] = [(.star, 0.30), (.bomb, 0.25)]
         table.append((.power(Powerup.allCases[rng.int(0..<Powerup.allCases.count)]), 0.25))
-        if health < GameState.maxHealth { table.append((.heart, 0.30)) }
+        if allowHearts { table.append((.heart, 0.30)) }
         let total = table.reduce(0) { $0 + $1.1 }
         var roll = rng.double(in: 0...total)
         for (kind, w) in table {

@@ -15,6 +15,11 @@ check_alive() {  # simulator apps are ordinary processes on the Mac
   kill -0 "$1" 2>/dev/null || { echo "::error::App crashed or quit during: $2"; exit 1; }
 }
 
+# The first launch on a fresh simulator is slow; get it out of the way.
+pid=$(launch -mode endless -autoplay)
+sleep 15
+check_alive "$pid" "first launch"
+
 pid=$(launch)
 sleep 4
 check_alive "$pid" menu

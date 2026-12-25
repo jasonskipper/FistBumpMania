@@ -11,6 +11,19 @@ enum Haptics {
 
 let gameFont = "AvenirNext-Heavy"
 
+extension SKLabelNode {
+    /// Multi-line text with every line centered (plain `text` left-aligns the lines).
+    func setCentered(_ text: String, size: CGFloat, color: UIColor) {
+        let style = NSMutableParagraphStyle()
+        style.alignment = .center
+        attributedText = NSAttributedString(string: text, attributes: [
+            .font: UIFont(name: gameFont, size: size) ?? .boldSystemFont(ofSize: size),
+            .foregroundColor: color,
+            .paragraphStyle: style,
+        ])
+    }
+}
+
 /// Visual effects drawn into the game world: popups, sparks, flashes, screen shake.
 final class Effects {
     private unowned let scene: SKScene

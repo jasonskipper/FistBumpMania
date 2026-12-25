@@ -6,7 +6,8 @@ enum Store {
 
     /// yyyymmdd for the Daily Challenge seed and best-score key.
     static func dailyKey(date: Date = Date()) -> Int {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        // Always Gregorian: some phones use other calendars, with different year numbers.
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
         return (c.year ?? 0) * 10000 + (c.month ?? 0) * 100 + (c.day ?? 0)
     }
 

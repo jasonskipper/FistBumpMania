@@ -162,17 +162,17 @@ App Store Connect entry. Bot fallback if matchmaking times out.
 One PR, one commit per step, in this order. Every step must pass CI before the next starts.
 
 **Step 0 — CI on GitHub's Mac runners**
-- [ ] `.github/workflows/ios.yml`: on each push, unit tests on an iPhone simulator plus a Release build
-- [ ] Autoplay all four modes, fail if the app dies, upload screenshots
+- [x] `.github/workflows/ios.yml`: on each push, unit tests on an iPhone simulator plus a Release build
+- [x] Autoplay all four modes, fail if the app dies, upload screenshots
 - Done when: a run is green and its screenshots show real gameplay.
 
 **Step 1 — Fair Daily Challenge**
-- [ ] Bug: "try again" continues the old random stream, so a retry is a different run
-- [ ] Bug: health, early punches and level-ups change which random numbers get used
-- [ ] Fix: a pure `RoundPlan` built from (day, round number) holds everything random in a round:
+- [x] Bug: "try again" continues the old random stream, so a retry is a different run
+- [x] Bug: health, early punches and level-ups change which random numbers get used
+- [x] Fix: a pure `RoundPlan` built from (day, round number) holds everything random in a round:
       bot height, wait, wind-up, spikes, feints, orb. Daily difficulty follows round number, not bumps
-- [ ] Hearts are rolled regardless of health (at full health they already pay points instead)
-- [ ] Build the day key with the Gregorian calendar, whatever calendar the phone uses
+- [x] Hearts are rolled regardless of health (at full health they already pay points instead)
+- [x] Build the day key with the Gregorian calendar, whatever calendar the phone uses
 - Done when: tests show the same day gives the same rounds, on retries and regardless of play.
 
 **Step 2 — Sound effects and settings**

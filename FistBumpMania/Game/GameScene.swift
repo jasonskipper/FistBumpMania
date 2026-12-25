@@ -14,7 +14,8 @@ final class GameScene: SKScene {
     // MARK: - Config
 
     let mode: GameMode
-    private let rng: GameRNG
+    private let rng = GameRNG()
+    private var dailyDay = Store.dailyKey()
 
     // MARK: - Nodes
 
@@ -42,6 +43,9 @@ final class GameScene: SKScene {
     private var profile = BotProfile.rookie
     private var spiky = false
     private var willFeint = false
+    private var plan: RoundPlan!
+    private var roundIndex = 0   // rounds finished this run
+    private var windupIndex = 0  // wind-ups so far this round (feints add more)
     private var bossIndex = 0
     private var bossHP = 0
     private var duelYou = 0
@@ -88,7 +92,8 @@ final class GameScene: SKScene {
 
     private var level: Int {
         switch mode {
-        case .endless, .daily: return 1 + state.bumps / 4
+        case .endless: return 1 + state.bumps / 4
+        case .daily: return 1 + roundIndex / 4   // by round, so it is the same for everyone
         case .boss: return 1 + bossIndex * 2
         case .duel: return 3 + duelRounds / 2
         }
@@ -107,7 +112,6 @@ final class GameScene: SKScene {
 
     init(size: CGSize, mode: GameMode) {
         self.mode = mode
-        self.rng = GameRNG(seed: mode == .daily ? UInt64(Store.dailyKey()) : nil)
         super.init(size: size)
         scaleMode = .resizeFill
     }
@@ -230,11 +234,9 @@ final class GameScene: SKScene {
 
     private func showIntro() {
         setPhase(.intro)
-        bannerLabel.text = mode.title
-        bannerLabel.fontSize = 36
-        bannerLabel.fontColor = Grade.perfect.color
+        bannerLabel.setCentered(mode.title, size: 36, color: Grade.perfect.color)
         bannerLabel.alpha = 1
-        subLabel.text = mode.intro
+        subLabel.setCentered(mode.intro, size: 19, color: UIColor(white: 1, alpha: 0.85))
         subLabel.alpha = 1
         let best = Store.best(mode)
         hintLabel.text = best > 0 ? "BEST: \(best)  •  TAP TO START" : "TAP TO START"
@@ -245,6 +247,8 @@ final class GameScene: SKScene {
     private func startGame() {
         state = GameState()
         powerups = ActivePowerups()
+        roundIndex = 0
+        dailyDay = Store.dailyKey()
         bossIndex = 0
         duelYou = 0; duelBot = 0; duelRounds = 0
         duelProfile = BotProfile.all[rng.int(0..<BotProfile.all.count)]
@@ -258,9 +262,10 @@ final class GameScene: SKScene {
     }
 
     private func showRoundBanner(_ text: String) {
-        bannerLabel.fontSize = 38
-        bannerLabel.text = text
-        bannerLabel.fontColor = UIColor(red: 1, green: 0.5, blue: 0.4, alpha: 1)
+        // Below the boss name and health bar.
+        bannerLabel.position.y = size.height * 0.62
+        bannerLabel.setCentered(text, size: 38, color: UIColor(red: 1, green: 0.5, blue: 0.4, alpha: 1))
+        botTag.text = ""
         bannerLabel.alpha = 1
         timer = 1.3
         setPhase(.between)
@@ -278,7 +283,11 @@ final class GameScene: SKScene {
     private func beginRound() {
         bannerLabel.alpha = 0
         profile = profileForRound()
-        spiky = rng.chance(spikyChance)
+        plan = mode == .daily
+            ? RoundPlan.daily(day: dailyDay, round: roundIndex)
+            : RoundPlan(rng: rng, allowHearts: state.health < GameState.maxHealth)
+        windupIndex = 0
+        spiky = plan.spikeRoll < spikyChance
         willFeint = false
         playerLaunched = false
         botLaunched = false
@@ -296,12 +305,11 @@ final class GameScene: SKScene {
         botTag.text = spiky ? "⚠️ SPIKED" : profile.name
         botTag.fontColor = spiky ? UIColor(red: 0.8, green: 0.4, blue: 1, alpha: 1) : UIColor(white: 1, alpha: 0.6)
 
-        botBase = rng.cgfloat(in: laneMin...laneMax)
-        botPhase = rng.cgfloat(in: 0...(2 * .pi))
+        botBase = laneMin + (laneMax - laneMin) * CGFloat(plan.height)
+        botPhase = CGFloat(plan.bobPhase)
         botAmp = (laneMax - laneMin) * 0.10 * profile.bobScale
-        timer = rng.double(in: 0.8...1.6)
-        let j = profile.windupJitter
-        windupTime = baseWindup * (j > 0 ? rng.double(in: (1 - j)...(1 + j)) : 1)
+        timer = plan.wait
+        windupTime = baseWindup * (1 + profile.windupJitter * plan.windupRoll)
 
         guideLine.removeAllActions()
         guideLine.alpha = 0
@@ -315,9 +323,9 @@ final class GameScene: SKScene {
     private func spawnOrb() {
         orb?.removeFromParent()
         orb = nil
-        guard mode != .duel, level >= 2 || mode == .boss, rng.chance(0.4) else { return }
-        let o = OrbNode(kind: OrbKind.random(health: state.health, rng: rng), radius: fistSize * 0.3)
-        o.position = CGPoint(x: centerX, y: rng.cgfloat(in: laneMin...laneMax))
+        guard mode != .duel, level >= 2 || mode == .boss, plan.orbRoll < 0.4 else { return }
+        let o = OrbNode(kind: plan.orb, radius: fistSize * 0.3)
+        o.position = CGPoint(x: centerX, y: laneMin + (laneMax - laneMin) * CGFloat(plan.orbHeight))
         o.alpha = 0
         world.addChild(o)
         o.run(.fadeIn(withDuration: 0.25))
@@ -466,7 +474,7 @@ final class GameScene: SKScene {
 
     private func startWindup() {
         timer = windupTime
-        willFeint = !spiky && rng.chance(profile.feintChance)
+        willFeint = !spiky && plan.feints(windup: windupIndex, chance: profile.feintChance)
         // Lock onto the current height and show the guide line.
         let path = CGMutablePath()
         path.move(to: CGPoint(x: 0, y: botY))
@@ -485,7 +493,8 @@ final class GameScene: SKScene {
             effects.popup("FEINT!", at: CGPoint(x: botX - 10, y: botY + fistSize * 0.9), color: .orange, size: 24, life: 0.6)
             guideLine.run(.fadeOut(withDuration: 0.2))
             botFist.colorBlendFactor = 0
-            timer = rng.double(in: 0.5...0.9)
+            timer = plan.feintWaits[windupIndex]
+            windupIndex += 1
             setPhase(.waiting)
         } else {
             botLaunched = true
@@ -658,6 +667,7 @@ final class GameScene: SKScene {
         orb = nil
         guideLine.run(.fadeOut(withDuration: 0.25))
         duelRounds += 1
+        roundIndex += 1
 
         nextStep = .round
         switch mode {
@@ -696,11 +706,11 @@ final class GameScene: SKScene {
     private func endGame(title: String, color: UIColor) {
         let newBest = Store.submit(score: state.score, mode: mode)
         setPhase(.gameOver)
-        bannerLabel.fontSize = 44
-        bannerLabel.text = title
-        bannerLabel.fontColor = color
+        bannerLabel.position.y = size.height * 0.78
+        bannerLabel.setCentered(title, size: 44, color: color)
         bannerLabel.alpha = 1
-        subLabel.text = "Score: \(state.score)\nBest: \(Store.best(mode))" + (newBest ? "\nNEW BEST!" : "")
+        let summary = "Score: \(state.score)\nBest: \(Store.best(mode))" + (newBest ? "\nNEW BEST!" : "")
+        subLabel.setCentered(summary, size: 19, color: UIColor(white: 1, alpha: 0.85))
         subLabel.alpha = 1
         hintLabel.text = "TAP TO TRY AGAIN"
         Effects.pulse(hintLabel)
