@@ -346,7 +346,7 @@ final class GameScene: SKScene {
         bannerLabel.position.y = size.height * 0.62
         bannerLabel.setCentered(text, size: 38, color: UIColor(red: 1, green: 0.5, blue: 0.4, alpha: 1))
         subLabel.position.y = size.height * 0.62 - 60
-        subLabel.setCentered(note, size: 19, color: UIColor(white: 1, alpha: 0.85))
+        subLabel.setCentered(note, size: size.width < 390 ? 16 : 18, color: UIColor(white: 1, alpha: 0.85))
         subLabel.alpha = 1
         botTag.text = ""
         decoyFist.isHidden = true

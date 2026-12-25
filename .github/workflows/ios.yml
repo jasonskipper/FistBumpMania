@@ -1,5 +1,10 @@
 name: iOS
 
+# Quick check on every push: build and unit tests on one simulator.
+# Full check, when the commit message contains [full] or it is started by hand:
+# also a Release build, and autoplay screenshots on a large and a small iPhone.
+# Steps run one after another: these Macs have few cores, and overlapping them was slower.
+
 on:
   push:
     branches: [main, "claude/**"]
@@ -14,6 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  FULL: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full]') }}
   # Shared by every xcodebuild call. One architecture is enough for the simulator.
   XCODE_ARGS: >-
     -project FistBumpMania.xcodeproj -scheme FistBumpMania
@@ -28,14 +34,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Booting takes minutes, so it happens while the app builds.
-      - name: Start booting simulators
-        run: |
-          mkdir -p build
-          nohup ./scripts/boot_simulators.sh build > build/boot.log 2>&1 &
-
       - name: Generate Xcode project
         run: |
+          mkdir -p build
           xcodebuild -version
           command -v xcodegen >/dev/null || brew install xcodegen
           ./generate.sh
@@ -45,19 +46,9 @@ jobs:
           xcodebuild $XCODE_ARGS -destination "generic/platform=iOS Simulator" \
             -derivedDataPath build/DerivedData -quiet build-for-testing
 
-      - name: Build app (Release)
-        run: |
-          xcodebuild $XCODE_ARGS -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath build/DerivedDataRelease -configuration Release -quiet build
-
-      - name: Wait for simulators
+      - name: Boot a large iPhone
         timeout-minutes: 10
-        run: |
-          until [ -f build/booted ]; do
-            [ ! -f build/boot-failed ] || { cat build/boot.log; exit 1; }
-            sleep 2
-          done
-          cat build/boot.log
+        run: ./scripts/boot_simulator.sh large build/sim-large
 
       # One phone is enough: the layout tests cover several screen sizes themselves.
       - name: Unit tests
@@ -68,16 +59,28 @@ jobs:
             -derivedDataPath build/DerivedData -resultBundlePath build/Tests.xcresult \
             -parallel-testing-enabled NO test-without-building 2>&1 | tee build/test.log
 
-      - name: Autoplay and screenshots
+      - name: Screenshots (large iPhone)
+        if: env.FULL == 'true'
         run: |
-          APP=build/DerivedData/Build/Products/Debug-iphonesimulator/FistBumpMania.app
-          ./scripts/autoplay_screenshots.sh "$(cat build/sim-small)" $APP build/screenshots/small layout &
-          SMALL=$!
-          ./scripts/autoplay_screenshots.sh "$(cat build/sim-large)" $APP build/screenshots/large all
-          wait $SMALL
+          ./scripts/autoplay_screenshots.sh "$(cat build/sim-large)" \
+            build/DerivedData/Build/Products/Debug-iphonesimulator/FistBumpMania.app build/screenshots/large all
+          xcrun simctl shutdown "$(cat build/sim-large)"
+
+      - name: Build app (Release)
+        if: env.FULL == 'true'
+        run: |
+          xcodebuild $XCODE_ARGS -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedDataRelease -configuration Release -quiet build
+
+      - name: Screenshots (small iPhone)
+        if: env.FULL == 'true'
+        run: |
+          ./scripts/boot_simulator.sh small build/sim-small
+          ./scripts/autoplay_screenshots.sh "$(cat build/sim-small)" \
+            build/DerivedData/Build/Products/Debug-iphonesimulator/FistBumpMania.app build/screenshots/small layout
 
       - name: Upload screenshots
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.FULL == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
