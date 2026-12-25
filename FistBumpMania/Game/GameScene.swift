@@ -786,7 +786,11 @@ final class GameScene: SKScene {
         let coins = Wallet.reward(score: state.score)
         Store.wallet.earn(coins)
         setPhase(.gameOver)
-        bannerLabel.position.y = size.height * 0.78
+        // Results get the middle of the screen to themselves.
+        playerFist.isHidden = true
+        botFist.isHidden = true
+        bannerLabel.position.y = size.height * 0.62
+        subLabel.position.y = size.height * 0.62 - 45
         bannerLabel.setCentered(title, size: 44, color: color)
         bannerLabel.alpha = 1
         let summary = "Score: \(state.score)\nBest: \(Store.best(mode))" + (newBest ? "\nNEW BEST!" : "") + (coins > 0 ? "\n🪙 +\(coins)" : "")
