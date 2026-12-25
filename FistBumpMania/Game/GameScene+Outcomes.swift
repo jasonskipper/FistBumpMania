@@ -127,7 +127,7 @@ extension GameScene {
         Haptics.success()
         Audio.play(.dodge)
         if mode == .duel { duelYou += 1 }
-        finishRound(delay: 0.6, success: true)
+        finishRound(delay: lesson == nil ? 0.6 : 1.1, success: true)   // let "DODGED!" clear before the next message
     }
 
     /// Takes a heart (or spends a shield).

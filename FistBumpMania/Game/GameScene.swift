@@ -378,7 +378,12 @@ final class GameScene: SKScene {
         hintLabel.alpha = 0
         startsAfterBanner = false
         if teaching {
-            startLesson(.aim)
+            var first = Lesson.aim
+            #if DEBUG
+            // Test hook: `-tutorial -lesson 2` starts at that lesson.
+            first = GameScene.launchValue("-lesson").flatMap(Int.init).flatMap { Lesson(rawValue: $0 - 1) } ?? first
+            #endif
+            startLesson(first)
         } else if mode == .boss {
             introduceBoss()
         } else {

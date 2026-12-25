@@ -91,7 +91,7 @@ for release, autoplay the game on a large and a small iPhone, and save screensho
 ### Debug autopilot
 Debug builds accept launch arguments for simulator soak testing:
 `-autoplay` (a bot plays for you) and `-mode endless|boss|duel|daily` (skip the menu).
-Also `-screen settings|skins|bosses`, `-boss 1..8`, `-hazard spike|wind|ice|decoy`, `-fever`, `-tutorial` (with `-mode`), `-skin ice|golden|robot|flaming` (resets coins), and `-gameover` (with `-mode`).
+Also `-screen settings|skins|bosses`, `-boss 1..8`, `-hazard spike|wind|ice|decoy`, `-fever`, `-tutorial` (with `-mode`; add `-lesson 1..4` to start further in), `-skin ice|golden|robot|flaming` (resets coins), and `-gameover` (with `-mode`).
 These are compiled out of release builds.
 
 ## Project layout

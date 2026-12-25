@@ -59,6 +59,8 @@ extension GameScene {
     func finishLessonRound(success: Bool) {
         guard let l = lesson else { return }
         state = GameState()
+        duelYou = 0
+        duelBot = 0
         lessonRound += 1
         if success { lessonWins += 1 }
         let done = lessonWins >= l.winsNeeded || lessonRound >= Lesson.maxTries

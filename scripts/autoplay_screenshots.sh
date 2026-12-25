@@ -31,7 +31,10 @@ shoot settings 4 1 -screen settings
 shoot skins 4 1 -screen skins
 shoot gameover 4 1 -mode boss -gameover
 
-shoot tutorial 3 6 -mode duel -tutorial -autoplay
+# Without the autopilot, lessons 1 and 2 wait for the player.
+shoot lesson1 5 1 -mode duel -tutorial -lesson 1
+shoot lesson2 7 1 -mode duel -tutorial -lesson 2
+shoot lesson4 3 4 -mode duel -tutorial -lesson 4 -autoplay
 
 if [ "$SET" = layout ]; then
   shoot bosses 4 1 -screen bosses

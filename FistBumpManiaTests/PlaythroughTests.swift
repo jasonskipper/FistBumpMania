@@ -42,13 +42,14 @@ final class PlaythroughTests: StoreTestCase {
 
     func testTutorialCostsNothingAndNobodyGetsStuck() {
         // Never touch the screen: lessons with punches move on after a few tries.
-        let scene = GameScene(size: size, mode: .endless, teaching: true)
+        let scene = GameScene(size: size, mode: .duel, teaching: true)
         scene.didMove(to: SKView(frame: CGRect(origin: .zero, size: size)))
         scene.startLesson(.punch)
         for frame in 1...(60 * 60) where scene.lesson == .punch { scene.update(100 + Double(frame) / 60) }
         XCTAssertEqual(scene.lesson, .dodge)
         XCTAssertEqual(scene.state.health, GameState.startHealth)
         XCTAssertEqual(scene.state.score, 0)
+        XCTAssertEqual(scene.duelBot, 0)
         scene.skipTutorial()
         XCTAssertTrue(Store.tutorialDone)
         XCTAssertNil(scene.lesson)
