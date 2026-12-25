@@ -145,9 +145,10 @@ App Store Connect entry. Bot fallback if matchmaking times out.
 
 ### M3 — Hazards, pickups, powerups ✅
 - [x] Refactor GameScene into the components listed in Architecture
-- [x] Hazards (spiky fist, bomb, ice glove)
+- [x] Hazards (spiky fist, bomb)
+- [ ] Ice glove hazard (not built; not scheduled)
 - [x] Heart and coin pickups
-- [x] Powerups: Giant Fist, Slow-Mo, Magnet, Shield, Double Points
+- [x] Powerups: Giant Fist, Focus (replaced Slow-Mo), Magnet, Shield, Double Points
 - [x] Unit tests for grading and difficulty
 
 ### M4 — Bots and modes ✅ (settings: haptics toggle only)
@@ -155,15 +156,57 @@ App Store Connect entry. Bot fallback if matchmaking times out.
 - [x] Mode select screen; Endless, Boss Bumps, Duel
 - [x] Daily Challenge (seeded)
 - [x] Haptics toggle on menu
-- [ ] Full settings screen (sound toggles once audio exists)
+- [ ] Full settings screen (M5 step 2)
 
-### M5 — Art, audio, polish
-- [ ] Real fist, background, powerup, and hazard art
-- [ ] Sound effects (bump tiers, wind-up, hurt, pickup) and music loop
-- [ ] Fist skins + unlock/coin system
-- [ ] Particle polish, slow-mo on perfect, animated menu
-- [ ] App icon, launch screen
-- [ ] Accessibility pass (reduce motion/flashing, large text, colorblind-safe grade colors)
+### M5 — Polish: sound, juice, skins, accessibility
+One PR, one commit per step, in this order. Every step must pass CI before the next starts.
+
+**Step 0 — CI on GitHub's Mac runners**
+- [ ] `.github/workflows/ios.yml`: on each push, unit tests on an iPhone simulator plus a Release build
+- [ ] Autoplay all four modes, fail if the app dies, upload screenshots
+- Done when: a run is green and its screenshots show real gameplay.
+
+**Step 1 — Fair Daily Challenge**
+- [ ] Bug: "try again" continues the old random stream, so a retry is a different run
+- [ ] Bug: health, early punches and level-ups change which random numbers get used
+- [ ] Fix: a pure `RoundPlan` built from (day, round number) holds everything random in a round:
+      bot height, wait, wind-up, spikes, feints, orb. Daily difficulty follows round number, not bumps
+- [ ] Hearts are rolled regardless of health (at full health they already pay points instead)
+- [ ] Build the day key with the Gregorian calendar, whatever calendar the phone uses
+- Done when: tests show the same day gives the same rounds, on retries and regardless of play.
+
+**Step 2 — Sound effects and settings**
+- [ ] `Audio`: short effects synthesized in code (no licensing): four bump grades, wind-up, punch,
+      hurt, pickup, powerup, dodge, win, game over
+- [ ] Respects the silent switch and doesn't stop the player's own music
+- [ ] Settings screen: sound, haptics, reduced effects (replaces the menu's haptics toggle)
+- Done when: tests cover sound generation and saved settings. How it sounds needs human ears.
+
+**Step 3 — Impact**
+- [ ] Short slow-motion on PERFECT, applied only after the grade is decided, so timing is unaffected
+- [ ] Better impact particles, combo milestones, animated menu
+- Done when: grading tests are unchanged and autoplay still passes.
+
+**Step 4 — Coins and fist skins**
+- [ ] Coins earned from score at the end of a run; saved locally; no real-money purchases
+- [ ] Skins: Classic (free), Golden, Robot, Flaming, Ice. Cosmetic only
+- [ ] Skins are recolors/effects on the current fist until final art exists
+- [ ] Skin shop screen reached from the menu
+- Done when: tests cover earning, buying, not enough coins, and saved selection.
+
+**Step 5 — Accessibility**
+- [ ] Follow the system Reduce Motion setting, plus the in-game toggle: no shake, flash or slow-motion
+- [ ] Colorblind-safe grade colors; grades always have text as well as color
+- [ ] Check layout on a small iPhone (SE size)
+- Done when: CI screenshots look right on a small and a large iPhone.
+
+**Step 6 — PR write-up**
+- [ ] How to run it on a Mac, a checklist per feature, tuning values and where they live,
+      and what could not be verified automatically
+
+**Needs a person with a phone:** timing feel, sound quality, haptics, difficulty.
+
+**Not in M5:** final artwork and app icon (art style not chosen), music, launch screen.
 
 ### M6 — Game Center and online
 - [ ] Sign-in, leaderboards (high score, daily), achievements
@@ -191,7 +234,7 @@ App Store Connect entry. Bot fallback if matchmaking times out.
 ## 5. Open Questions
 - Drag anywhere vs. thumb zone for vertical aiming?
 - Monetization: paid, free with ads, or free with cosmetic-only IAP? (Decide before M7; affects design of coins/skins.)
-- Sound/music: license free assets vs. generate? (Decide in M5.)
+- Sound/music: effects will be generated in code (M5); music undecided.
 - Final art style: cartoon, pixel, or flat/vector?
 - App Store name availability for "Fist Bump Mania".
 

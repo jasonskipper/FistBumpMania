@@ -42,13 +42,6 @@ jobs:
             -resultBundlePath build/Tests.xcresult \
             CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build/test.log
 
-      - name: Release build
-        run: |
-          xcodebuild -project FistBumpMania.xcodeproj -scheme FistBumpMania \
-            -configuration Release -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath build/DerivedDataRelease \
-            CODE_SIGNING_ALLOWED=NO -quiet build
-
       - name: Autoplay every mode and take screenshots
         run: |
           ./scripts/autoplay_screenshots.sh "$SIM_UDID" \
@@ -71,3 +64,20 @@ jobs:
           path: |
             build/test.log
             build/Tests.xcresult
+
+  release-build:
+    name: Release build
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          ./generate.sh
+      - name: Build
+        run: |
+          xcodebuild -project FistBumpMania.xcodeproj -scheme FistBumpMania \
+            -configuration Release -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedDataRelease \
+            CODE_SIGNING_ALLOWED=NO -quiet build
