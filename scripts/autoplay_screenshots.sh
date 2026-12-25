@@ -1,9 +1,10 @@
 #!/bin/bash
 # Launches the app in many setups with the debug autopilot, takes screenshots,
 # and fails if the app dies along the way.
-# Usage: autoplay_screenshots.sh <simulator-udid> <path/to/App.app> <output-dir>
+# Usage: autoplay_screenshots.sh <simulator-udid> <path/to/App.app> <output-dir> [all|layout]
+# "layout" only covers the screens that differ by phone size.
 set -euo pipefail
-UDID=$1; APP=$2; OUT=$3
+UDID=$1; APP=$2; OUT=$3; SET=${4:-all}
 BUNDLE=com.jasonskipper.fistbumpmania
 mkdir -p "$OUT"
 xcrun simctl install "$UDID" "$APP"
@@ -30,10 +31,19 @@ shoot settings 4 1 -screen settings
 shoot skins 4 1 -screen skins
 shoot gameover 4 1 -mode boss -gameover
 
+if [ "$SET" = layout ]; then
+  shoot bosses 4 1 -screen bosses
+  shoot boss8-champ 3 3 -boss 8 -autoplay
+  shoot fever 5 1 -mode boss -autoplay -fever
+  shoot hazard-ice 4 2 -mode endless -autoplay -hazard ice
+  xcrun simctl terminate "$UDID" "$BUNDLE"
+  exit 0
+fi
+
 shoot endless 6 1 -mode endless -autoplay -skin flaming
 shoot duel 6 1 -mode duel -autoplay -skin robot
 shoot daily 6 1 -mode daily -autoplay -skin ice
-shoot fever 5 2 -mode endless -autoplay -fever -skin golden
+shoot fever 5 2 -mode boss -autoplay -fever -skin golden
 
 # The first shot of each usually catches its first-time tip.
 for hazard in spike wind ice decoy; do

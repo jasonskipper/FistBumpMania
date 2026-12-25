@@ -14,42 +14,53 @@ enum Art {
         return emoji(side == .player ? "🤜" : "🤛", points: 200)
     }
 
-    private static var skinCache: [Skin: SKTexture] = [:]
-
     /// The player's fist, recolored for a skin.
     static func playerFist(_ skin: Skin) -> SKTexture {
         guard let tint = skin.tint else { return fist(.player) }
-        if let t = skinCache[skin] { return t }
-        let base = UIImage(cgImage: fist(.player).cgImage())
+        return recolored(.player, tint: tint, depth: skin.depth, shiny: skin.isShiny, key: "player-\(skin)")
+    }
+
+    /// The bot's fist, recolored for a hazard.
+    static func botFist(_ hazard: Hazard?) -> SKTexture {
+        guard let hazard, let tint = hazard.tint else { return fist(.bot) }
+        return recolored(.bot, tint: tint, depth: hazard == .spike ? 0.6 : 0, shiny: false, key: "bot-\(hazard)")
+    }
+
+    private static var cache: [String: SKTexture] = [:]
+
+    private static func recolored(_ side: Side, tint: UIColor, depth: CGFloat, shiny: Bool, key: String) -> SKTexture {
+        if let t = cache[key] { return t }
+        let base = UIImage(cgImage: fist(side).cgImage())
         let img = UIGraphicsImageRenderer(size: base.size).image { ctx in
             let r = CGRect(origin: .zero, size: base.size)
             base.draw(in: r)
             // Swap the hue but keep the shading, then cut back to the fist's outline.
             tint.setFill()
             ctx.fill(r, blendMode: .color)
-            tint.withAlphaComponent(skin.depth).setFill()
+            tint.withAlphaComponent(depth).setFill()
             ctx.fill(r, blendMode: .multiply)
-            if skin.isShiny {
-                let c = ctx.cgContext
-                c.saveGState()
-                c.setBlendMode(.screen)
-                c.setFillColor(UIColor(white: 1, alpha: 0.45).cgColor)
-                for (x, w) in [(0.30, 0.10), (0.46, 0.04)] as [(CGFloat, CGFloat)] {
-                    // Slanted gloss stripes.
-                    c.move(to: CGPoint(x: r.width * (x + 0.2), y: 0))
-                    c.addLine(to: CGPoint(x: r.width * (x + 0.2 + w), y: 0))
-                    c.addLine(to: CGPoint(x: r.width * (x + w), y: r.height))
-                    c.addLine(to: CGPoint(x: r.width * x, y: r.height))
-                    c.closePath()
-                    c.fillPath()
-                }
-                c.restoreGState()
-            }
+            if shiny { addGloss(ctx.cgContext, in: r) }
             base.draw(in: r, blendMode: .destinationIn, alpha: 1)
         }
         let t = SKTexture(image: img)
-        skinCache[skin] = t
+        cache[key] = t
         return t
+    }
+
+    /// Slanted light stripes, for metal.
+    private static func addGloss(_ c: CGContext, in r: CGRect) {
+        c.saveGState()
+        c.setBlendMode(.screen)
+        c.setFillColor(UIColor(white: 1, alpha: 0.45).cgColor)
+        for (x, w) in [(0.30, 0.10), (0.46, 0.04)] as [(CGFloat, CGFloat)] {
+            c.move(to: CGPoint(x: r.width * (x + 0.2), y: 0))
+            c.addLine(to: CGPoint(x: r.width * (x + 0.2 + w), y: 0))
+            c.addLine(to: CGPoint(x: r.width * (x + w), y: r.height))
+            c.addLine(to: CGPoint(x: r.width * x, y: r.height))
+            c.closePath()
+            c.fillPath()
+        }
+        c.restoreGState()
     }
 
     static func background(size: CGSize) -> SKTexture {

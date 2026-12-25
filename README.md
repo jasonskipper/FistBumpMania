@@ -82,8 +82,8 @@ xcodebuild -project FistBumpMania.xcodeproj -scheme FistBumpMania \
 ```
 Unit tests cover grading windows, scoring/combo/health rules, powerups, and the seeded RNG.
 
-Every push also runs these tests on GitHub's Mac runners, on a large and a small iPhone,
-autoplays each mode, and saves screenshots to the run's page (see `.github/workflows/ios.yml`).
+Every push also runs these tests on GitHub's Mac runners,
+autoplays the game on a large and a small iPhone, and saves screenshots to the run's page (see `.github/workflows/ios.yml`).
 
 ### Debug autopilot
 Debug builds accept launch arguments for simulator soak testing:

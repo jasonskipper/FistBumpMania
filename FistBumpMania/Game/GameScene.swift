@@ -213,7 +213,6 @@ final class GameScene: SKScene {
         subLabel.fontColor = UIColor(white: 1, alpha: 0.85)
         subLabel.zPosition = 30
         subLabel.numberOfLines = 0
-        subLabel.preferredMaxLayoutWidth = 330
         subLabel.verticalAlignmentMode = .top
         world.addChild(subLabel)
 
@@ -250,7 +249,7 @@ final class GameScene: SKScene {
         sim.botRestX = size.width - fistSize * 0.55 - sim.pullback
         centerX = (sim.playerRestX + sim.botRestX + sim.pullback) / 2
         laneMin = size.height * 0.27
-        laneMax = size.height * 0.68
+        laneMax = size.height * (mode == .boss ? 0.62 : 0.68)   // room for the boss bar
         if sim.playerY == 0 { sim.playerY = (laneMin + laneMax) / 2; targetY = sim.playerY; sim.botY = sim.playerY }
         sim.playerX = playerFist.position.x == 0 ? sim.playerRestX : sim.playerX
         sim.botX = botFist.position.x == 0 ? sim.botRestX : sim.botX
@@ -259,7 +258,7 @@ final class GameScene: SKScene {
         botTag.position = CGPoint(x: 0, y: botFist.size.height * 0.5 + 2)
 
         frost.fontSize = fistSize * 0.45
-        feverGlow.path = CGPath(rect: CGRect(origin: .zero, size: size), transform: nil)
+        feverGlow.path = CGPath(roundedRect: CGRect(origin: .zero, size: size), cornerWidth: 44, cornerHeight: 44, transform: nil)
 
         let path = CGMutablePath()
         path.move(to: CGPoint(x: centerX, y: laneMin - fistSize * 0.6))
@@ -272,6 +271,7 @@ final class GameScene: SKScene {
         hud.layout(size: size, top: top)
         bannerLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.78)
         subLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.78 - 80)
+        subLabel.preferredMaxLayoutWidth = min(size.width - 24, 380)
         hintLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.17)
         applyPositions()
         refreshHUD()
@@ -409,8 +409,9 @@ final class GameScene: SKScene {
 
         botFist.size = CGSize(width: fistSize * profile.sizeScale, height: fistSize * profile.sizeScale)
         botTag.position = CGPoint(x: 0, y: botFist.size.height * 0.5 + 2)
-        botFist.color = hazard?.tint ?? profile.tint
-        botFist.colorBlendFactor = hazard?.tint != nil ? 0.8 : (profile.tint == .white ? 0 : 0.35)
+        botFist.texture = Art.botFist(hazard)
+        botFist.color = profile.tint
+        botFist.colorBlendFactor = hazard?.tint != nil || profile.tint == .white ? 0 : 0.35
         botTag.text = hazard?.tag ?? profile.name
         if hazard == .wind { botTag.text = "💨 WIND " + (windDirection > 0 ? "↑" : "↓") }
         botTag.fontColor = hazard?.lineColor ?? UIColor(white: 1, alpha: hazard == nil ? 0.6 : 1)
@@ -605,8 +606,11 @@ final class GameScene: SKScene {
             let p = 1 - CGFloat(max(timer, 0) / windupTime)
             let eased = 1 - (1 - p) * (1 - p)
             sim.botX = sim.botRestX + sim.pullback * eased
-            botFist.colorBlendFactor = hazard?.tint != nil ? 0.8 + 0.15 * p : 0.55 * p
-            if hazard?.tint == nil { botFist.color = UIColor(red: 1, green: 0.15, blue: 0.1, alpha: 1) }
+            if hazard?.tint == nil {
+                // Glows red. Spiked and icy fists keep their own color.
+                botFist.colorBlendFactor = 0.55 * p
+                botFist.color = UIColor(red: 1, green: 0.15, blue: 0.1, alpha: 1)
+            }
             botJitter = CGFloat.random(in: -3...3) * p
             guideLine.alpha = 0.25 + 0.45 * p
             if bossMove == .fadingGuide {

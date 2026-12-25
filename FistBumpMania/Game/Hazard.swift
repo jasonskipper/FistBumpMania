@@ -42,8 +42,8 @@ enum Hazard: String, CaseIterable {
         switch self {
         case .spike: return ("⚠️ SPIKED FIST", "Don't bump it!\nMove off its line and don't punch.")
         case .wind: return ("💨 WIND", "It pushes your fist up or down.\nKeep correcting your aim.")
-        case .ice: return ("❄️ ICE GLOVE", "Bump it and your next round is sluggish.\nA PERFECT shatters it. Or just dodge.")
-        case .decoy: return ("👥 DECOY", "Only one fist is real.\nThe fake fades away before the punch.")
+        case .ice: return ("❄️ ICE GLOVE", "Bump it and your next round is slow.\nShatter it with a PERFECT, or dodge.")
+        case .decoy: return ("👥 DECOY", "Only one fist is real.\nThe fake fades before the punch.")
         }
     }
 

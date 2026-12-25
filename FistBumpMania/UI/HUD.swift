@@ -89,7 +89,7 @@ final class HUD: SKNode {
         combo.position = CGPoint(x: side, y: size.height - top - 40)
         hearts.position = CGPoint(x: size.width - side, y: size.height - top)
         level.position = CGPoint(x: size.width - side, y: size.height - top - 36)
-        power.position = CGPoint(x: size.width / 2, y: size.height - top - 86)
+        power.position = CGPoint(x: size.width / 2, y: size.height - top - 68)
         barWidth = min(size.width - 80, 260)
         bossName.position = CGPoint(x: size.width / 2, y: size.height - top - 112)
         barBack.position = CGPoint(x: (size.width - barWidth) / 2, y: size.height - top - 146)

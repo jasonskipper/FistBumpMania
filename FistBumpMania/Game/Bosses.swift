@@ -48,6 +48,6 @@ enum Campaign {
              tip: "Shatter her ice with a PERFECT, or dodge it."),
         Boss(name: "THE CHAMP", profile: .champ, hp: 15, moves: BossMove.allCases, moveChance: 0.65,
              hazards: [(.spike, 0.08), (.ice, 0.08), (.decoy, 0.08), (.wind, 0.08)],
-             tip: "Knows everyone's moves. Good luck."),
+             tip: "He knows every move. Good luck."),
     ]
 }

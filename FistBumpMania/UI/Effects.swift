@@ -87,13 +87,11 @@ final class Effects {
         }
     }
 
-    /// One puff of wind drifting up (1) or down (-1).
+    /// One streak of wind drifting up (1) or down (-1).
     func gust(direction: CGFloat) {
         guard !Effects.calm else { return }
-        let l = SKLabelNode(text: "💨")
-        l.fontSize = CGFloat.random(in: 20...34)
-        l.zRotation = direction * .pi / 2
-        l.alpha = 0.45
+        let l = SKSpriteNode(color: .white, size: CGSize(width: 2.5, height: .random(in: 28...70)))
+        l.alpha = 0.4
         l.zPosition = 3
         l.position = CGPoint(x: .random(in: 0...scene.size.width),
                              y: scene.size.height * (direction > 0 ? .random(in: 0.2...0.5) : .random(in: 0.45...0.75)))

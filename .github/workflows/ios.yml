@@ -3,6 +3,7 @@ name: iOS
 on:
   push:
     branches: [main, "claude/**"]
+    paths-ignore: ["**.md", "docs/**"]
   workflow_dispatch:
 
 permissions:
@@ -12,14 +13,26 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Shared by every xcodebuild call. One architecture is enough for the simulator.
+  XCODE_ARGS: >-
+    -project FistBumpMania.xcodeproj -scheme FistBumpMania
+    CODE_SIGNING_ALLOWED=NO ARCHS=arm64
+
 jobs:
   # One job on purpose: GitHub is often short of Macs, and each extra job needs its own.
   test:
     name: Build, test, screenshots
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+
+      # Booting takes minutes, so it happens while the app builds.
+      - name: Start booting simulators
+        run: |
+          mkdir -p build
+          nohup ./scripts/boot_simulators.sh build > build/boot.log 2>&1 &
 
       - name: Generate Xcode project
         run: |
@@ -27,40 +40,41 @@ jobs:
           command -v xcodegen >/dev/null || brew install xcodegen
           ./generate.sh
 
-      - name: Boot a large and a small iPhone
+      - name: Build app and tests (Debug)
         run: |
-          for phone in large small; do
-            UDID=$(python3 scripts/pick_simulator.py $phone)
-            echo "SIM_$phone=$UDID" >> "$GITHUB_ENV"
-            xcrun simctl boot "$UDID" || true
-            xcrun simctl bootstatus "$UDID" -b
-          done
+          xcodebuild $XCODE_ARGS -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedData -quiet build-for-testing
 
-      - name: Unit tests on both (Debug)
+      - name: Build app (Release)
+        run: |
+          xcodebuild $XCODE_ARGS -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedDataRelease -configuration Release -quiet build
+
+      - name: Wait for simulators
+        timeout-minutes: 10
+        run: |
+          until [ -f build/booted ]; do
+            [ ! -f build/boot-failed ] || { cat build/boot.log; exit 1; }
+            sleep 2
+          done
+          cat build/boot.log
+
+      # One phone is enough: the layout tests cover several screen sizes themselves.
+      - name: Unit tests
+        timeout-minutes: 12
         run: |
           set -o pipefail
-          mkdir -p build
-          xcodebuild -project FistBumpMania.xcodeproj -scheme FistBumpMania \
-            -destination "id=$SIM_large" -destination "id=$SIM_small" \
+          xcodebuild $XCODE_ARGS -destination "id=$(cat build/sim-large)" \
             -derivedDataPath build/DerivedData -resultBundlePath build/Tests.xcresult \
-            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build/test.log
+            -parallel-testing-enabled NO test-without-building 2>&1 | tee build/test.log
 
-      - name: Release build
+      - name: Autoplay and screenshots
         run: |
-          xcodebuild -project FistBumpMania.xcodeproj -scheme FistBumpMania \
-            -configuration Release -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath build/DerivedDataRelease \
-            CODE_SIGNING_ALLOWED=NO -quiet build
-
-      - name: Autoplay and screenshots (large)
-        run: |
-          ./scripts/autoplay_screenshots.sh "$SIM_large" \
-            build/DerivedData/Build/Products/Debug-iphonesimulator/FistBumpMania.app build/screenshots/large
-
-      - name: Autoplay and screenshots (small)
-        run: |
-          ./scripts/autoplay_screenshots.sh "$SIM_small" \
-            build/DerivedData/Build/Products/Debug-iphonesimulator/FistBumpMania.app build/screenshots/small
+          APP=build/DerivedData/Build/Products/Debug-iphonesimulator/FistBumpMania.app
+          ./scripts/autoplay_screenshots.sh "$(cat build/sim-small)" $APP build/screenshots/small layout &
+          SMALL=$!
+          ./scripts/autoplay_screenshots.sh "$(cat build/sim-large)" $APP build/screenshots/large all
+          wait $SMALL
 
       - name: Upload screenshots
         if: ${{ !cancelled() }}
@@ -76,5 +90,5 @@ jobs:
         with:
           name: test-results
           path: |
-            build/test.log
+            build/*.log
             build/Tests.xcresult
