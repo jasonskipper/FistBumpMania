@@ -7,7 +7,9 @@ fist bump. Miss and you take the hit.
 <p align="center">
   <img src="docs/screenshots/menu.png" width="260" alt="Mode select menu">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/boss-bump.png" width="260" alt="A GREAT bump against a boss">
+  <img src="docs/screenshots/boss-bump.png" width="260" alt="A PERFECT bump against a boss, wearing the Golden skin">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/skins.png" width="260" alt="Skin shop">
 </p>
 
 > **Status:** playable prototype (milestones 1–5 of 7). Art is placeholder emoji

@@ -13,13 +13,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One job on purpose: GitHub is often short of Macs, and each extra job needs its own.
   test:
-    name: Test and screenshots (${{ matrix.phone }} iPhone)
+    name: Build, test, screenshots
     runs-on: macos-15
-    strategy:
-      fail-fast: false
-      matrix:
-        phone: [large, small]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -30,33 +27,46 @@ jobs:
           command -v xcodegen >/dev/null || brew install xcodegen
           ./generate.sh
 
-      - name: Pick and boot a simulator
+      - name: Boot a large and a small iPhone
         run: |
-          UDID=$(python3 scripts/pick_simulator.py ${{ matrix.phone }})
-          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
+          for phone in large small; do
+            UDID=$(python3 scripts/pick_simulator.py $phone)
+            echo "SIM_$phone=$UDID" >> "$GITHUB_ENV"
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+          done
 
-      - name: Unit tests (Debug)
+      - name: Unit tests on both (Debug)
         run: |
           set -o pipefail
           mkdir -p build
           xcodebuild -project FistBumpMania.xcodeproj -scheme FistBumpMania \
-            -destination "id=$SIM_UDID" -derivedDataPath build/DerivedData \
-            -resultBundlePath build/Tests.xcresult \
+            -destination "id=$SIM_large" -destination "id=$SIM_small" \
+            -derivedDataPath build/DerivedData -resultBundlePath build/Tests.xcresult \
             CODE_SIGNING_ALLOWED=NO test 2>&1 | tee build/test.log
 
-      - name: Autoplay every mode and take screenshots
+      - name: Release build
         run: |
-          ./scripts/autoplay_screenshots.sh "$SIM_UDID" \
-            build/DerivedData/Build/Products/Debug-iphonesimulator/FistBumpMania.app \
-            build/screenshots
+          xcodebuild -project FistBumpMania.xcodeproj -scheme FistBumpMania \
+            -configuration Release -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedDataRelease \
+            CODE_SIGNING_ALLOWED=NO -quiet build
+
+      - name: Autoplay and screenshots (large)
+        run: |
+          ./scripts/autoplay_screenshots.sh "$SIM_large" \
+            build/DerivedData/Build/Products/Debug-iphonesimulator/FistBumpMania.app build/screenshots/large
+
+      - name: Autoplay and screenshots (small)
+        run: |
+          ./scripts/autoplay_screenshots.sh "$SIM_small" \
+            build/DerivedData/Build/Products/Debug-iphonesimulator/FistBumpMania.app build/screenshots/small
 
       - name: Upload screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots-${{ matrix.phone }}
+          name: screenshots
           path: build/screenshots
           if-no-files-found: warn
 
@@ -64,24 +74,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-${{ matrix.phone }}
+          name: test-results
           path: |
             build/test.log
             build/Tests.xcresult
-
-  release-build:
-    name: Release build
-    runs-on: macos-15
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - name: Generate Xcode project
-        run: |
-          command -v xcodegen >/dev/null || brew install xcodegen
-          ./generate.sh
-      - name: Build
-        run: |
-          xcodebuild -project FistBumpMania.xcodeproj -scheme FistBumpMania \
-            -configuration Release -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath build/DerivedDataRelease \
-            CODE_SIGNING_ALLOWED=NO -quiet build
