@@ -11,8 +11,24 @@ enum Haptics {
 
 let gameFont = "AvenirNext-Heavy"
 
+extension SKLabelNode {
+    /// Multi-line text with every line centered (plain `text` left-aligns the lines).
+    func setCentered(_ text: String, size: CGFloat, color: UIColor) {
+        let style = NSMutableParagraphStyle()
+        style.alignment = .center
+        attributedText = NSAttributedString(string: text, attributes: [
+            .font: UIFont(name: gameFont, size: size) ?? .boldSystemFont(ofSize: size),
+            .foregroundColor: color,
+            .paragraphStyle: style,
+        ])
+    }
+}
+
 /// Visual effects drawn into the game world: popups, sparks, flashes, screen shake.
 final class Effects {
+    /// The player asked for less motion, here or in the iPhone's settings.
+    static var calm: Bool { Store.reduceEffects || UIAccessibility.isReduceMotionEnabled }
+
     private unowned let scene: SKScene
     private unowned let world: SKNode
 
@@ -71,7 +87,44 @@ final class Effects {
         }
     }
 
+    /// Expanding ring.
+    func shockwave(at p: CGPoint, color: UIColor, size: CGFloat) {
+        guard !Effects.calm else { return }
+        let ring = SKShapeNode(circleOfRadius: size)
+        ring.strokeColor = color
+        ring.lineWidth = 7
+        ring.position = p
+        ring.zPosition = 8
+        ring.setScale(0.2)
+        world.addChild(ring)
+        ring.run(.sequence([
+            .group([.scale(to: 1.5, duration: 0.4), .fadeOut(withDuration: 0.4)]),
+            .removeFromParent(),
+        ]))
+    }
+
+    /// Spinning streaks thrown out of a strong hit.
+    func shards(at p: CGPoint, color: UIColor, count: Int) {
+        guard !Effects.calm else { return }
+        for _ in 0..<count {
+            let shard = SKSpriteNode(color: color, size: CGSize(width: CGFloat.random(in: 12...26), height: 4))
+            let angle = CGFloat.random(in: 0...(2 * .pi))
+            let dist = CGFloat.random(in: 110...210)
+            shard.position = p
+            shard.zRotation = angle
+            shard.zPosition = 9
+            world.addChild(shard)
+            let fly = SKAction.moveBy(x: cos(angle) * dist, y: sin(angle) * dist, duration: 0.55)
+            fly.timingMode = .easeOut
+            shard.run(.sequence([
+                .group([fly, .rotate(byAngle: .random(in: -3...3), duration: 0.55), .fadeOut(withDuration: 0.55)]),
+                .removeFromParent(),
+            ]))
+        }
+    }
+
     func flash(color: UIColor) {
+        guard !Effects.calm else { return }
         let f = SKSpriteNode(color: color, size: scene.size)
         f.anchorPoint = .zero
         f.alpha = 0.35
@@ -81,6 +134,7 @@ final class Effects {
     }
 
     func shake(intensity: CGFloat) {
+        guard !Effects.calm else { return }
         world.removeAction(forKey: "shake")
         var actions: [SKAction] = []
         for i in 0..<6 {

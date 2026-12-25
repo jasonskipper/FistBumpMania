@@ -23,7 +23,11 @@ final class GameRNG {
     }
 
     func double(in r: ClosedRange<Double>) -> Double {
-        if seeded != nil { return Double.random(in: r, using: &seeded!) }
+        if seeded != nil {
+            // Spelled out (not Double.random) so a seed means the same run on every iOS version.
+            let unit = Double(seeded!.next() >> 11) * 0x1p-53
+            return r.lowerBound + unit * (r.upperBound - r.lowerBound)
+        }
         return Double.random(in: r, using: &system)
     }
 

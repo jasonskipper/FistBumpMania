@@ -33,12 +33,14 @@ enum Grade: Int, Comparable {
         }
     }
 
+    /// Gold, blue, white, gray: also distinct in brightness, and no red/green pair,
+    /// so they stay apart for colorblind players.
     var color: UIColor {
         switch self {
         case .perfect: return UIColor(red: 1.0, green: 0.84, blue: 0.2, alpha: 1)
-        case .great: return UIColor(red: 0.4, green: 1.0, blue: 0.5, alpha: 1)
-        case .good: return UIColor(red: 0.5, green: 0.8, blue: 1.0, alpha: 1)
-        case .weak: return UIColor(white: 0.8, alpha: 1)
+        case .great: return UIColor(red: 0.3, green: 0.72, blue: 1.0, alpha: 1)
+        case .good: return UIColor(white: 0.95, alpha: 1)
+        case .weak: return UIColor(white: 0.62, alpha: 1)
         }
     }
 }

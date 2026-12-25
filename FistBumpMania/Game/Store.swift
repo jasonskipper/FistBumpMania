@@ -2,11 +2,13 @@ import Foundation
 
 /// Local persistence (UserDefaults): best scores and settings.
 enum Store {
-    private static let d = UserDefaults.standard
+    /// Replaced in tests so they never touch real saves.
+    static var d = UserDefaults.standard
 
     /// yyyymmdd for the Daily Challenge seed and best-score key.
     static func dailyKey(date: Date = Date()) -> Int {
-        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        // Always Gregorian: some phones use other calendars, with different year numbers.
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
         return (c.year ?? 0) * 10000 + (c.month ?? 0) * 100 + (c.day ?? 0)
     }
 
@@ -26,6 +28,22 @@ enum Store {
         guard score > best(mode) else { return false }
         d.set(score, forKey: key(mode))
         return true
+    }
+
+    static var wallet: Wallet {
+        get { d.data(forKey: "wallet").flatMap { try? JSONDecoder().decode(Wallet.self, from: $0) } ?? Wallet() }
+        set { d.set(try? JSONEncoder().encode(newValue), forKey: "wallet") }
+    }
+
+    static var soundOn: Bool {
+        get { d.object(forKey: "sound") as? Bool ?? true }
+        set { d.set(newValue, forKey: "sound") }
+    }
+
+    /// No shaking, flashing or slow motion.
+    static var reduceEffects: Bool {
+        get { d.bool(forKey: "reduceEffects") }
+        set { d.set(newValue, forKey: "reduceEffects") }
     }
 
     static var hapticsOn: Bool {
