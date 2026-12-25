@@ -42,6 +42,8 @@ final class ScreenTests: StoreTestCase {
             }
             tap("settings", in: menu)
             XCTAssertTrue(shown is SettingsScene)
+            tap("skins", in: menu)
+            XCTAssertTrue(shown is SkinsScene)
         }
     }
 
@@ -63,9 +65,25 @@ final class ScreenTests: StoreTestCase {
         XCTAssertTrue(shown is MenuScene)
     }
 
+    func testBuyingASkinFromTheShop() {
+        let s = SkinsScene(size: Self.sizes[0])
+        s.rebuild()
+        tap("skin_ice", in: s)
+        XCTAssertEqual(Store.wallet, Wallet(), "too poor: nothing changes")
+        Store.wallet.earn(40)
+        tap("skin_ice", in: s)
+        XCTAssertEqual(Store.wallet.coins, 10)
+        XCTAssertEqual(Store.wallet.selected, .ice)
+        tap("skin_classic", in: s)
+        XCTAssertEqual(Store.wallet.selected, .classic)
+        tap("skin_ice", in: s)
+        XCTAssertEqual(Store.wallet.selected, .ice)
+        XCTAssertEqual(Store.wallet.coins, 10, "wearing an owned skin is free")
+    }
+
     func testButtonsDoNotOverlap() {
         for size in Self.sizes {
-            for scene in [MenuScene(size: size), SettingsScene(size: size)] as [ScreenScene] {
+            for scene in [MenuScene(size: size), SettingsScene(size: size), SkinsScene(size: size)] as [ScreenScene] {
                 scene.rebuild()
                 let buttons = scene.children.filter { $0.name != nil }
                 for (i, a) in buttons.enumerated() {

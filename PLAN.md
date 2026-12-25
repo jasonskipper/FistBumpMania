@@ -188,10 +188,10 @@ One PR, one commit per step, in this order. Every step must pass CI before the n
 - Done when: grading tests are unchanged and autoplay still passes.
 
 **Step 4 — Coins and fist skins**
-- [ ] Coins earned from score at the end of a run; saved locally; no real-money purchases
-- [ ] Skins: Classic (free), Golden, Robot, Flaming, Ice. Cosmetic only
-- [ ] Skins are recolors/effects on the current fist until final art exists
-- [ ] Skin shop screen reached from the menu
+- [x] Coins earned from score at the end of a run; saved locally; no real-money purchases
+- [x] Skins: Classic (free), Golden, Robot, Flaming, Ice. Cosmetic only
+- [x] Skins are recolors/effects on the current fist until final art exists
+- [x] Skin shop screen reached from the menu
 - Done when: tests cover earning, buying, not enough coins, and saved selection.
 
 **Step 5 — Accessibility**

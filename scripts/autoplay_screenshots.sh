@@ -25,7 +25,7 @@ sleep 4
 check_alive "$pid" menu
 xcrun simctl io "$UDID" screenshot "$OUT/menu.png"
 
-for screen in settings; do
+for screen in settings skins; do
   pid=$(launch -screen "$screen")
   sleep 4
   check_alive "$pid" "$screen"

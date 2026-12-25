@@ -30,6 +30,11 @@ enum Store {
         return true
     }
 
+    static var wallet: Wallet {
+        get { d.data(forKey: "wallet").flatMap { try? JSONDecoder().decode(Wallet.self, from: $0) } ?? Wallet() }
+        set { d.set(try? JSONEncoder().encode(newValue), forKey: "wallet") }
+    }
+
     static var soundOn: Bool {
         get { d.object(forKey: "sound") as? Bool ?? true }
         set { d.set(newValue, forKey: "sound") }

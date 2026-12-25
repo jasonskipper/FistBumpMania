@@ -68,9 +68,11 @@ final class MenuScene: ScreenScene {
             y -= cardH + gap
         }
 
-        button("⚙️ SETTINGS", name: "settings", width: 170, at: CGPoint(x: size.width / 2, y: 78))
+        let half = (cardW - 12) / 2
+        button("🎨 SKINS", name: "skins", width: half, at: CGPoint(x: size.width / 2 - half / 2 - 6, y: 78))
+        button("⚙️ SETTINGS", name: "settings", width: half, at: CGPoint(x: size.width / 2 + half / 2 + 6, y: 78))
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-        label("v\(version)", size: 12, color: UIColor(white: 1, alpha: 0.45), at: CGPoint(x: size.width / 2, y: 32))
+        label("🪙 \(Store.wallet.coins)  •  v\(version)", size: 12, color: UIColor(white: 1, alpha: 0.45), at: CGPoint(x: size.width / 2, y: 32))
     }
 
     /// Faint fists floating up behind the menu.
@@ -93,6 +95,9 @@ final class MenuScene: ScreenScene {
         if name == "settings" {
             Audio.play(.tap)
             navigate(SettingsScene(size: size))
+        } else if name == "skins" {
+            Audio.play(.tap)
+            navigate(SkinsScene(size: size))
         } else if name.hasPrefix("mode_"), let m = GameMode(rawValue: String(name.dropFirst(5))) {
             start(m)
         }

@@ -14,6 +14,26 @@ enum Art {
         return emoji(side == .player ? "🤜" : "🤛", points: 200)
     }
 
+    private static var skinCache: [Skin: SKTexture] = [:]
+
+    /// The player's fist, recolored for a skin.
+    static func playerFist(_ skin: Skin) -> SKTexture {
+        guard let tint = skin.tint else { return fist(.player) }
+        if let t = skinCache[skin] { return t }
+        let base = UIImage(cgImage: fist(.player).cgImage())
+        let img = UIGraphicsImageRenderer(size: base.size).image { ctx in
+            let r = CGRect(origin: .zero, size: base.size)
+            base.draw(in: r)
+            // Swap the hue but keep the shading, then cut back to the fist's outline.
+            tint.setFill()
+            ctx.fill(r, blendMode: .color)
+            base.draw(in: r, blendMode: .destinationIn, alpha: 1)
+        }
+        let t = SKTexture(image: img)
+        skinCache[skin] = t
+        return t
+    }
+
     static func background(size: CGSize) -> SKTexture {
         if let img = UIImage(named: "background") { return SKTexture(image: img) }
         let s = CGSize(width: max(size.width, 1), height: max(size.height, 1))

@@ -143,7 +143,7 @@ final class GameScene: SKScene {
         guideLine.alpha = 0
         world.addChild(guideLine)
 
-        playerFist = SKSpriteNode(texture: Art.fist(.player))
+        playerFist = SKSpriteNode(texture: Art.playerFist(Store.wallet.selected))
         botFist = SKSpriteNode(texture: Art.fist(.bot))
         playerFist.zPosition = 5
         botFist.zPosition = 6
@@ -418,6 +418,24 @@ final class GameScene: SKScene {
         aiming = false
     }
 
+    /// The skin's decoration, dropped behind the flying fist.
+    private func dropTrail() {
+        guard let emoji = Store.wallet.selected.trail else { return }
+        for i in 0..<4 {
+            world.run(.sequence([.wait(forDuration: 0.05 * Double(i)), .run { [weak self] in
+                guard let self else { return }
+                let l = SKLabelNode(text: emoji)
+                l.fontSize = self.fistSize * 0.3
+                l.verticalAlignmentMode = .center
+                l.position = CGPoint(x: self.playerX - self.fistSize * 0.45,
+                                     y: self.playerY + .random(in: -0.2...0.2) * self.fistSize)
+                l.zPosition = 3
+                self.world.addChild(l)
+                l.run(.sequence([.group([.fadeOut(withDuration: 0.4), .scale(to: 0.4, duration: 0.4)]), .removeFromParent()]))
+            }]))
+        }
+    }
+
     private func launchPlayer() {
         guard !playerLaunched, !dodging, !passed else { return }
         if powerups.isActive(.magnet), phase != .waiting {
@@ -427,6 +445,7 @@ final class GameScene: SKScene {
         playerLaunched = true
         Haptics.light()
         Audio.play(.punch)
+        dropTrail()
     }
 
     // MARK: - Update loop
@@ -741,11 +760,13 @@ final class GameScene: SKScene {
     private func endGame(title: String, color: UIColor, won: Bool) {
         Audio.play(won ? .win : .gameOver)
         let newBest = Store.submit(score: state.score, mode: mode)
+        let coins = Wallet.reward(score: state.score)
+        Store.wallet.earn(coins)
         setPhase(.gameOver)
         bannerLabel.position.y = size.height * 0.78
         bannerLabel.setCentered(title, size: 44, color: color)
         bannerLabel.alpha = 1
-        let summary = "Score: \(state.score)\nBest: \(Store.best(mode))" + (newBest ? "\nNEW BEST!" : "")
+        let summary = "Score: \(state.score)\nBest: \(Store.best(mode))" + (newBest ? "\nNEW BEST!" : "") + (coins > 0 ? "\n🪙 +\(coins)" : "")
         subLabel.setCentered(summary, size: 19, color: UIColor(white: 1, alpha: 0.85))
         subLabel.alpha = 1
         hintLabel.text = "TAP TO TRY AGAIN"
