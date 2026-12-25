@@ -29,5 +29,17 @@ struct BotProfile {
                                   feintChance: 0.15, sizeScale: 0.95, bobScale: 1.4,
                                   tint: UIColor(red: 0.7, green: 0.7, blue: 1, alpha: 1))
 
+    // Boss-only opponents.
+    static let mirror = BotProfile(name: "MIRROR", speedScale: 1.0, windupScale: 1.1, windupJitter: 0,
+                                   feintChance: 0, sizeScale: 1.0, bobScale: 1.0,
+                                   tint: UIColor(red: 0.8, green: 0.95, blue: 1, alpha: 1))
+    static let frosty = BotProfile(name: "FROSTY", speedScale: 1.0, windupScale: 1.1, windupJitter: 0.1,
+                                   feintChance: 0, sizeScale: 1.0, bobScale: 1.0,
+                                   tint: UIColor(red: 0.6, green: 0.85, blue: 1, alpha: 1))
+    static let champ = BotProfile(name: "CHAMP", speedScale: 1.05, windupScale: 1.15, windupJitter: 0.1,
+                                  feintChance: 0.1, sizeScale: 1.15, bobScale: 1.2,
+                                  tint: UIColor(red: 1, green: 0.8, blue: 0.3, alpha: 1))
+
+    /// The opponents used outside boss fights.
     static let all: [BotProfile] = [.rookie, .trickster, .speedster, .bruiser, .ninja]
 }

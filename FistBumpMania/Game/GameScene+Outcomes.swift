@@ -19,7 +19,7 @@ extension GameScene {
 
     func resolveBump() {
         let contact = CGPoint(x: (sim.playerX + playerHalf + sim.botX - botHalf) / 2, y: (sim.playerY + sim.botY) / 2)
-        if spiky {
+        if hazard == .spike {
             effects.boom(at: contact, size: fistSize)
             damage("SPIKED!", color: UIColor(red: 0.8, green: 0.4, blue: 1, alpha: 1), at: contact)
             botWinsRound()
@@ -50,14 +50,21 @@ extension GameScene {
         Audio.play(.bump(grade))
         effects.shake(intensity: grade == .perfect ? 12 : 6)
         if grade >= .great {
-            effects.shockwave(at: contact, color: grade.color, size: fistSize * (grade == .perfect ? 1.3 : 0.8))
-            effects.shards(at: contact, color: grade.color, count: grade == .perfect ? 18 : 8)
+            let boost: CGFloat = state.inFever ? 1.6 : 1
+            effects.shockwave(at: contact, color: grade.color, size: fistSize * (grade == .perfect ? 1.3 : 0.8) * boost)
+            effects.shards(at: contact, color: state.inFever ? .orange : grade.color, count: Int((grade == .perfect ? 18 : 8) * boost))
         }
         if grade == .perfect && !Effects.calm {
             slowMoLeft = GameScene.slowMoLength
             world.speed = CGFloat(GameScene.slowMoSpeed)
         }
-        if state.multiplier > oldMultiplier {
+        if hazard == .ice {
+            let shattered = grade == .perfect
+            effects.popup(shattered ? "ICE SHATTERED!" : "❄️ FROZEN!",
+                          at: CGPoint(x: size.width / 2, y: messageY(contact.y, line: 2)), color: .cyan, size: 28, life: 1)
+            freezeNext = !shattered
+            Audio.play(.freeze)
+        } else if state.multiplier > oldMultiplier {
             effects.popup("🔥 COMBO x\(state.multiplier)!", at: CGPoint(x: size.width / 2, y: messageY(contact.y, line: 2)),
                           color: Grade.perfect.color, size: 28, life: 1)
             Audio.play(.comboUp)
@@ -65,11 +72,19 @@ extension GameScene {
 
         if mode == .boss {
             let dmg = grade.bossDamage
+            let wasAngry = angry
             bossHP = max(0, bossHP - dmg)
+            if angry && !wasAngry {
+                effects.popup("😡 ANGRY!", at: CGPoint(x: size.width / 2, y: size.height * 0.2), color: .red, size: 34, life: 1)
+            }
+            secondPunchNext = bossMove == .secondPunch && bossHP > 0
             if dmg > 0 {
                 effects.popup("-\(dmg)", at: CGPoint(x: sim.botX, y: contact.y - fistSize * 0.7), color: .red, size: 30)
             }
-            if bossHP == 0 { state.score += 300 }
+            if bossHP == 0 {
+                state.score += 300
+                _ = state.heal()   // a breather before the next one
+            }
         }
         if mode == .duel {
             if grade >= .great { duelYou += 1 } else { duelBot += 1 }
@@ -91,6 +106,7 @@ extension GameScene {
         effects.popup("OUCH!", at: CGPoint(x: size.width / 2, y: messageY(p.y)), color: .red, size: 40)
         effects.sparks(at: p, color: .red)
         damage(nil, color: .red, at: p)
+        if hazard == .ice { freezeNext = true }
         effects.flash(color: .red)
         botWinsRound()
         finishRound(delay: 0.8)
@@ -105,9 +121,7 @@ extension GameScene {
     }
 
     func resolveDodge() {
-        state.bumps += 1
-        state.combo += 1
-        state.score += 75 * state.multiplier * (powerups.isActive(.double) ? 2 : 1)
+        state.applyDodge(bonus: powerups.isActive(.double) ? 2 : 1)
         effects.popup("DODGED!", at: CGPoint(x: size.width / 2, y: messageY(sim.playerY)), color: Grade.great.color, size: 42)
         effects.sparks(at: CGPoint(x: sim.playerRestX + fistSize, y: sim.playerY), color: Grade.great.color)
         Haptics.success()
@@ -134,6 +148,17 @@ extension GameScene {
 
     func finishRound(delay: TimeInterval) {
         powerups.endRound()
+        decoyFist.isHidden = true
+        decoyLine.isHidden = true
+        botFist.alpha = 1
+        roundsPlayed += 1
+        var delay = delay
+        if state.endRound() {
+            effects.popup("🔥 FEVER! 🔥", at: CGPoint(x: size.width / 2, y: size.height * 0.2), color: .orange, size: 42, life: 1.4)
+            Audio.play(.fever)
+            Haptics.heavy()
+            delay += 0.4
+        }
         orb?.expire()
         orb = nil
         guideLine.run(.fadeOut(withDuration: 0.25))
@@ -168,7 +193,8 @@ extension GameScene {
         case .nextBoss:
             bossIndex += 1
             bossHP = Campaign.bosses[bossIndex].hp
-            showRoundBanner("BOSS \(bossIndex + 1)\n\(Campaign.bosses[bossIndex].name)")
+            Store.bossReached = max(Store.bossReached, bossIndex)
+            introduceBoss()
         case .over(let title, let won):
             endGame(title: title, color: won ? Grade.perfect.color : .red, won: won)
         }
@@ -176,6 +202,8 @@ extension GameScene {
 
     func endGame(title: String, color: UIColor, won: Bool) {
         Audio.play(won ? .win : .gameOver)
+        // Retry the boss that beat you; after a win, start over.
+        if mode == .boss { startBoss = won ? 0 : bossIndex }
         let newBest = Store.submit(score: state.score, mode: mode)
         let coins = Wallet.reward(score: state.score)
         Store.wallet.earn(coins)
@@ -195,6 +223,15 @@ extension GameScene {
         refreshHUD()
     }
 
+    private func showFeverGlow(_ on: Bool) {
+        guard on != (feverGlow.alpha > 0) else { return }
+        feverGlow.removeAllActions()
+        feverGlow.alpha = on ? 0.8 : 0
+        if on && !Effects.calm {
+            feverGlow.run(.repeatForever(.sequence([.fadeAlpha(to: 0.4, duration: 0.35), .fadeAlpha(to: 0.9, duration: 0.35)])))
+        }
+    }
+
     func refreshHUD() {
         var m = HUDModel()
         m.visible = phase != .intro
@@ -205,9 +242,11 @@ extension GameScene {
         m.health = state.health
         m.showHealth = mode != .duel
         m.powerups = powerups.list
-        if mode == .boss {
-            let b = Campaign.bosses[min(bossIndex, Campaign.bosses.count - 1)]
-            m.bossName = "BOSS \(bossIndex + 1): \(b.name)"
+        m.feverLeft = state.feverLeft
+        m.feverMeter = state.feverMeter
+        showFeverGlow(state.inFever && phase != .gameOver)
+        if let b = boss {
+            m.bossName = (angry ? "😡 " : "") + "BOSS \(bossIndex + 1): \(b.name)"
             m.bossFraction = CGFloat(bossHP) / CGFloat(b.hp)
         }
         if mode == .duel { m.duel = (duelYou, duelBot) }

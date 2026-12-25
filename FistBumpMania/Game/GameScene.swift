@@ -14,6 +14,8 @@ final class GameScene: SKScene {
     // MARK: - Config
 
     let mode: GameMode
+    /// Boss runs start here (0-based).
+    var startBoss: Int
     let rng = GameRNG()
     var dailyDay = Store.dailyKey()
 
@@ -26,6 +28,11 @@ final class GameScene: SKScene {
     var playerFist = SKSpriteNode()
     var botFist = SKSpriteNode()
     let botTag = SKLabelNode()
+    var decoyFist = SKSpriteNode()
+    let decoyTag = SKLabelNode()
+    let decoyLine = SKShapeNode()
+    let frost = SKLabelNode(text: "❄️")
+    let feverGlow = SKShapeNode()
     let hud = HUD()
     let bannerLabel = SKLabelNode()
     let subLabel = SKLabelNode()
@@ -41,7 +48,20 @@ final class GameScene: SKScene {
     var state = GameState()
     var powerups = ActivePowerups()
     var profile = BotProfile.rookie
-    var spiky = false
+    var hazard: Hazard?
+    var bossMove: BossMove?
+    var decoyOffset: CGFloat = 0
+    var gustIn: TimeInterval = 0
+    var frozen = false          // sluggish aim this round
+    var freezeNext = false
+    var isSecondPunch = false   // this round follows straight on from the last
+    var secondPunchNext = false
+    var heldPlan: RoundPlan?    // round waiting behind a first-time tip
+    var roundsPlayed = 0        // since the scene opened, across retries
+    #if DEBUG
+    /// Test hook: `-hazard ice` puts that hazard in every round.
+    var forcedHazard = GameScene.launchValue("-hazard").flatMap(Hazard.init(rawValue:))
+    #endif
     var willFeint = false
     var plan: RoundPlan!
     var roundIndex = 0   // rounds finished this run
@@ -84,6 +104,12 @@ final class GameScene: SKScene {
     var botHalf: CGFloat { fistSize * 0.4 * profile.sizeScale }
 
     #if DEBUG
+    static func launchValue(_ flag: String) -> String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+    var autopilotOn = ProcessInfo.processInfo.arguments.contains("-autoplay")
     var autoFireIn: TimeInterval?
     var autoRestartIn: TimeInterval = 1.5
     #endif
@@ -94,24 +120,20 @@ final class GameScene: SKScene {
         switch mode {
         case .endless: return 1 + state.bumps / 4
         case .daily: return 1 + roundIndex / 4   // by round, so it is the same for everyone
-        case .boss: return 1 + bossIndex * 2
+        case .boss: return 1 + Int(Double(bossIndex) * 1.3)
         case .duel: return 3 + duelRounds / 2
         }
     }
-    var flySpeed: CGFloat { min(480 + CGFloat(level - 1) * 28, 900) * profile.speedScale }
-    var baseWindup: Double { max(0.65 - Double(level - 1) * 0.03, 0.28) * profile.windupScale }
-    var spikyChance: Double {
-        switch mode {
-        case .endless, .daily: return level >= 3 ? 0.15 : 0
-        case .boss: return bossIndex >= 2 ? 0.2 : 0
-        case .duel: return 0.1
-        }
-    }
+    var boss: Boss? { mode == .boss ? Campaign.bosses[min(bossIndex, Campaign.bosses.count - 1)] : nil }
+    var angry: Bool { boss?.isAngry(hp: bossHP) ?? false }
+    var flySpeed: CGFloat { min(480 + CGFloat(level - 1) * 28, 900) * profile.speedScale * (angry ? 1.1 : 1) }
+    var baseWindup: Double { max(0.65 - Double(level - 1) * 0.03, 0.28) * profile.windupScale * (angry ? 0.88 : 1) }
 
     // MARK: - Init
 
-    init(size: CGSize, mode: GameMode) {
+    init(size: CGSize, mode: GameMode, startBoss: Int = 0) {
         self.mode = mode
+        self.startBoss = startBoss
         super.init(size: size)
         scaleMode = .resizeFill
     }
@@ -150,6 +172,32 @@ final class GameScene: SKScene {
         botTag.verticalAlignmentMode = .bottom
         botTag.zPosition = 1
         botFist.addChild(botTag)
+
+        decoyFist = SKSpriteNode(texture: Art.fist(.bot))
+        decoyFist.zPosition = 6
+        decoyFist.isHidden = true
+        world.addChild(decoyFist)
+        decoyTag.fontName = gameFont
+        decoyTag.fontSize = 13
+        decoyTag.verticalAlignmentMode = .bottom
+        decoyTag.text = Hazard.decoy.tag
+        decoyFist.addChild(decoyTag)
+        decoyLine.zPosition = 2
+        decoyLine.isHidden = true
+        world.addChild(decoyLine)
+
+        frost.verticalAlignmentMode = .center
+        frost.zPosition = 1
+        frost.isHidden = true
+        playerFist.addChild(frost)
+
+        feverGlow.zPosition = 19
+        feverGlow.fillColor = .clear
+        feverGlow.strokeColor = UIColor(red: 1, green: 0.55, blue: 0.1, alpha: 1)
+        feverGlow.lineWidth = 10
+        feverGlow.glowWidth = 22
+        feverGlow.alpha = 0
+        world.addChild(feverGlow)
 
         world.addChild(hud)
 
@@ -210,6 +258,9 @@ final class GameScene: SKScene {
         botFist.size = CGSize(width: fistSize * profile.sizeScale, height: fistSize * profile.sizeScale)
         botTag.position = CGPoint(x: 0, y: botFist.size.height * 0.5 + 2)
 
+        frost.fontSize = fistSize * 0.45
+        feverGlow.path = CGPath(rect: CGRect(origin: .zero, size: size), transform: nil)
+
         let path = CGMutablePath()
         path.move(to: CGPoint(x: centerX, y: laneMin - fistSize * 0.6))
         path.addLine(to: CGPoint(x: centerX, y: laneMax + fistSize * 0.6))
@@ -229,6 +280,15 @@ final class GameScene: SKScene {
     func applyPositions() {
         playerFist.position = CGPoint(x: sim.playerX, y: sim.playerY)
         botFist.position = CGPoint(x: sim.botX, y: sim.botY + botJitter)
+        if !decoyFist.isHidden {
+            // Identical to the real fist in every way but where it is.
+            decoyFist.position = CGPoint(x: sim.botX, y: sim.botY + decoyOffset - botJitter)
+            decoyFist.size = botFist.size
+            decoyFist.color = botFist.color
+            decoyFist.colorBlendFactor = botFist.colorBlendFactor
+            decoyTag.position = botTag.position
+            decoyTag.fontColor = botTag.fontColor
+        }
     }
 
     func clampY(_ y: CGFloat) -> CGFloat { min(max(y, laneMin), laneMax) }
@@ -257,27 +317,43 @@ final class GameScene: SKScene {
         powerups = ActivePowerups()
         roundIndex = 0
         dailyDay = Store.dailyKey()
-        bossIndex = 0
+        bossIndex = startBoss
+        freezeNext = false
+        secondPunchNext = false
+        heldPlan = nil
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-fever") { state.startFever(rounds: 99) }
+        #endif
         duelYou = 0; duelBot = 0; duelRounds = 0
         duelProfile = BotProfile.all[rng.int(0..<BotProfile.all.count)]
-        bossHP = mode == .boss ? Campaign.bosses[0].hp : 0
+        bossHP = boss?.hp ?? 0
         nextStep = .round
         bannerLabel.alpha = 0
         subLabel.alpha = 0
         hintLabel.removeAllActions()
         hintLabel.alpha = 0
-        if mode == .boss { showRoundBanner("BOSS 1\n\(Campaign.bosses[0].name)") } else { beginRound() }
+        if mode == .boss { introduceBoss() } else { beginRound() }
     }
 
-    func showRoundBanner(_ text: String) {
+    func introduceBoss() {
+        guard let boss else { return }
+        showRoundBanner("BOSS \(bossIndex + 1)\n\(boss.name)", note: boss.tip, duration: 2)
+    }
+
+    /// Pauses play for a message. A tap skips it.
+    func showRoundBanner(_ text: String, note: String, duration: TimeInterval) {
         // Below the boss name and health bar.
         bannerLabel.position.y = size.height * 0.62
         bannerLabel.setCentered(text, size: 38, color: UIColor(red: 1, green: 0.5, blue: 0.4, alpha: 1))
+        subLabel.position.y = size.height * 0.62 - 60
+        subLabel.setCentered(note, size: 19, color: UIColor(white: 1, alpha: 0.85))
+        subLabel.alpha = 1
         botTag.text = ""
+        decoyFist.isHidden = true
         playerFist.isHidden = true
         botFist.isHidden = true
         bannerLabel.alpha = 1
-        timer = 1.3
+        timer = duration
         setPhase(.between)
         refreshHUD()
     }
@@ -285,41 +361,78 @@ final class GameScene: SKScene {
     func profileForRound() -> BotProfile {
         switch mode {
         case .endless, .daily: return BotProfile.all[((level - 1) / 3) % BotProfile.all.count]
-        case .boss: return Campaign.bosses[bossIndex].profile
+        case .boss: return boss?.profile ?? .rookie
         case .duel: return duelProfile
         }
     }
 
     func beginRound() {
         bannerLabel.alpha = 0
+        subLabel.alpha = 0
         playerFist.isHidden = false
         botFist.isHidden = false
         slowMoLeft = 0
         world.speed = 1
         profile = profileForRound()
-        plan = mode == .daily
+        plan = heldPlan ?? (mode == .daily
             ? RoundPlan.daily(day: dailyDay, round: roundIndex)
-            : RoundPlan(rng: rng, allowHearts: state.health < GameState.maxHealth)
+            : RoundPlan(rng: rng, allowHearts: state.health < GameState.maxHealth))
+        heldPlan = nil
         windupIndex = 0
-        spiky = plan.spikeRoll < spikyChance
+        hazard = secondPunchNext ? nil
+            : Hazard.pick(roll: plan.hazardRoll, from: Hazard.table(mode: mode, level: level, boss: boss))
+        #if DEBUG
+        hazard = forcedHazard ?? hazard
+        #endif
+        if let h = hazard, !Store.seenTips.contains(h.rawValue) {
+            // First time: explain it, then play this same round.
+            Store.seenTips.insert(h.rawValue)
+            heldPlan = plan
+            showRoundBanner(h.tip.title, note: h.tip.text, duration: 3)
+            return
+        }
+        isSecondPunch = secondPunchNext
+        secondPunchNext = false
+        // Never a move and a hazard together.
+        bossMove = isSecondPunch || hazard != nil ? nil : boss?.move(roll: plan.moveRoll, angry: angry)
+        frozen = freezeNext
+        freezeNext = false
+        frost.isHidden = !frozen
+        playerFist.texture = Art.playerFist(frozen ? .ice : Store.wallet.selected)
         willFeint = false
         sim.startRound()
-        sim.dodgeable = spiky
+        sim.dodgeable = hazard?.isDodgeable ?? false
+        botFist.alpha = 1
+        gustIn = 0
         roundClock = 0
         botJitter = 0
 
         botFist.size = CGSize(width: fistSize * profile.sizeScale, height: fistSize * profile.sizeScale)
         botTag.position = CGPoint(x: 0, y: botFist.size.height * 0.5 + 2)
-        botFist.color = spiky ? UIColor(red: 0.6, green: 0.1, blue: 0.9, alpha: 1) : profile.tint
-        botFist.colorBlendFactor = spiky ? 0.8 : (profile.tint == .white ? 0 : 0.35)
-        botTag.text = spiky ? "⚠️ SPIKED" : profile.name
-        botTag.fontColor = spiky ? UIColor(red: 0.8, green: 0.4, blue: 1, alpha: 1) : UIColor(white: 1, alpha: 0.6)
+        botFist.color = hazard?.tint ?? profile.tint
+        botFist.colorBlendFactor = hazard?.tint != nil ? 0.8 : (profile.tint == .white ? 0 : 0.35)
+        botTag.text = hazard?.tag ?? profile.name
+        if hazard == .wind { botTag.text = "💨 WIND " + (windDirection > 0 ? "↑" : "↓") }
+        botTag.fontColor = hazard?.lineColor ?? UIColor(white: 1, alpha: hazard == nil ? 0.6 : 1)
 
         botBase = laneMin + (laneMax - laneMin) * CGFloat(plan.height)
         botPhase = CGFloat(plan.bobPhase)
         botAmp = (laneMax - laneMin) * 0.10 * profile.bobScale
         timer = plan.wait
         windupTime = baseWindup * (1 + profile.windupJitter * plan.windupRoll)
+        if isSecondPunch {
+            timer = 0.3
+            effects.popup("AGAIN!", at: CGPoint(x: size.width / 2, y: size.height * 0.2), color: .orange, size: 34)
+        }
+
+        decoyFist.isHidden = hazard != .decoy
+        decoyLine.isHidden = true
+        if hazard == .decoy {
+            windupTime *= 1.5   // time to move once the fake fades
+            let half = (laneMax - laneMin) / 2
+            decoyOffset = botBase > laneMin + half ? -half : half
+            decoyFist.alpha = 1
+        }
 
         guideLine.removeAllActions()
         guideLine.alpha = 0
@@ -333,7 +446,7 @@ final class GameScene: SKScene {
     func spawnOrb() {
         orb?.removeFromParent()
         orb = nil
-        guard mode != .duel, level >= 2 || mode == .boss, plan.orbRoll < 0.4 else { return }
+        guard mode != .duel, hazard != .decoy, level >= 2 || mode == .boss, plan.orbRoll < 0.4 else { return }
         let o = OrbNode(kind: plan.orb, radius: fistSize * 0.3)
         o.position = CGPoint(x: centerX, y: laneMin + (laneMax - laneMin) * CGFloat(plan.orbHeight))
         o.alpha = 0
@@ -396,7 +509,9 @@ final class GameScene: SKScene {
         case .waiting, .windup, .flying:
             aiming = true
             lastTouchY = p.y
-        case .resolved, .between:
+        case .between:
+            if lastUpdate - phaseEnteredAt > 0.4 { timer = 0 }
+        case .resolved:
             break
         }
     }
@@ -465,7 +580,8 @@ final class GameScene: SKScene {
         roundClock += dt
 
         if !sim.playerLaunched {
-            sim.playerY += (targetY - sim.playerY) * min(1, CGFloat(dt) * 20)
+            if hazard == .wind { blow(dt) }
+            sim.playerY += (targetY - sim.playerY) * min(1, CGFloat(dt) * (frozen ? 4 : 20))
         }
 
         switch phase {
@@ -477,7 +593,7 @@ final class GameScene: SKScene {
             if timer <= 0 { beginRound() }
 
         case .waiting:
-            let bob = clampY(botBase + botAmp * sin(CGFloat(roundClock) * 2 * .pi / 2.6 + botPhase))
+            let bob = bossMove == .mirror ? laneMin + laneMax - sim.playerY : clampY(botBase + botAmp * sin(CGFloat(roundClock) * 2 * .pi / 2.6 + botPhase))
             sim.botY += (bob - sim.botY) * min(1, CGFloat(dt) * 6)
             if !sim.botLaunched { sim.botX = max(sim.botRestX, sim.botX - 900 * CGFloat(dt)) }
             timer -= dt
@@ -489,10 +605,20 @@ final class GameScene: SKScene {
             let p = 1 - CGFloat(max(timer, 0) / windupTime)
             let eased = 1 - (1 - p) * (1 - p)
             sim.botX = sim.botRestX + sim.pullback * eased
-            botFist.colorBlendFactor = spiky ? 0.8 + 0.15 * p : 0.55 * p
-            if !spiky { botFist.color = UIColor(red: 1, green: 0.15, blue: 0.1, alpha: 1) }
+            botFist.colorBlendFactor = hazard?.tint != nil ? 0.8 + 0.15 * p : 0.55 * p
+            if hazard?.tint == nil { botFist.color = UIColor(red: 1, green: 0.15, blue: 0.1, alpha: 1) }
             botJitter = CGFloat.random(in: -3...3) * p
             guideLine.alpha = 0.25 + 0.45 * p
+            if bossMove == .fadingGuide {
+                guideLine.alpha = max(0, 0.7 - 1.3 * p)
+                botFist.alpha = 1 - 0.8 * p
+            }
+            if hazard == .decoy {
+                // Both look real until the fake fades, just before halfway.
+                let fade = min(max((p - 0.4) / 0.15, 0), 1)
+                decoyFist.alpha = 1 - fade
+                decoyLine.alpha = guideLine.alpha * (1 - fade)
+            }
             if timer <= 0 { finishWindup() }
             stepFists(CGFloat(dt))
 
@@ -514,16 +640,53 @@ final class GameScene: SKScene {
     func startWindup() {
         timer = windupTime
         Audio.play(.windup)
-        willFeint = !spiky && plan.feints(windup: windupIndex, chance: profile.feintChance)
+        if bossMove == .doubleFeint {
+            willFeint = hazard == nil && windupIndex < 2
+        } else {
+            willFeint = hazard == nil && !isSecondPunch && plan.feints(windup: windupIndex, chance: profile.feintChance)
+        }
+        if bossMove == .stomp && windupIndex == 0 { stomp() }
         // Lock onto the current height and show the guide line.
         let path = CGMutablePath()
         path.move(to: CGPoint(x: 0, y: sim.botY))
         path.addLine(to: CGPoint(x: size.width, y: sim.botY))
         guideLine.path = path
-        guideLine.strokeColor = spiky ? UIColor(red: 0.8, green: 0.4, blue: 1, alpha: 1) : UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1)
+        guideLine.strokeColor = hazard?.lineColor ?? UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1)
         guideLine.lineWidth = 3
         guideLine.alpha = 0.25
+        if hazard == .decoy {
+            var shift = CGAffineTransform(translationX: 0, y: decoyOffset)
+            decoyLine.path = path.copy(using: &shift)
+            decoyLine.strokeColor = guideLine.strokeColor
+            decoyLine.lineWidth = guideLine.lineWidth
+            decoyLine.alpha = guideLine.alpha
+            decoyLine.isHidden = false
+        }
         setPhase(.windup)
+    }
+
+    // MARK: - Hazards and boss moves
+
+    var windDirection: CGFloat { plan.sideRoll < 0.5 ? -1 : 1 }
+
+    /// Pushes the fist steadily; dragging works against it.
+    func blow(_ dt: Double) {
+        guard phase == .waiting || phase == .windup else { return }
+        targetY = clampY(targetY + windDirection * (laneMax - laneMin) * 0.25 * CGFloat(dt))
+        gustIn -= dt
+        if gustIn <= 0 {
+            gustIn = 0.09
+            effects.gust(direction: windDirection)
+        }
+    }
+
+    func stomp() {
+        let up = targetY < (laneMin + laneMax) / 2
+        targetY = clampY(targetY + (up ? 1 : -1) * (laneMax - laneMin) * 0.4)
+        effects.popup("STOMP!", at: CGPoint(x: size.width / 2, y: size.height * 0.2), color: .orange, size: 40)
+        effects.shake(intensity: 14)
+        Haptics.heavy()
+        Audio.play(.stomp)
     }
 
     func finishWindup() {

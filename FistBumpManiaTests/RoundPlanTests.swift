@@ -22,6 +22,7 @@ final class RoundPlanTests: XCTestCase {
             XCTAssertTrue((0.8...1.6).contains(p.wait))
             XCTAssertTrue((-1...1).contains(p.windupRoll))
             XCTAssertTrue((0...1).contains(p.orbHeight))
+            XCTAssertTrue((0...1).contains(p.moveRoll))
         }
     }
 

@@ -213,10 +213,10 @@ Goal: new things to master, bigger moments, and reasons to come back. Two PRs.
 
 **PR 1: bosses, hazards, Fever**
 - [x] Step 1: `FistSim` holds the punch rules (unit-tested); `GameScene` split into files
-- [ ] Step 2: a signature move per boss, anger at half health, three new bosses, boss select
+- [x] Step 2: a signature move per boss, anger at half health, three new bosses, boss select
       (Tina double feint, Sam second punch, Bruno stomp, Niko fading guide, Mirror Max, Frosty Fay, The Champ mixes all)
-- [ ] Step 3: hazards: ice glove (sluggish next round), decoy (two fists, one real), wind
-- [ ] Step 4: Fever: a 10-hit combo gives a few rounds of double points and bigger impacts
+- [x] Step 3: hazards: ice glove (sluggish next round), decoy (two fists, one real), wind
+- [x] Step 4: Fever: a 10-hit combo gives a few rounds of double points and bigger impacts
 
 **PR 2: reasons to come back**
 - [ ] Step 5: about 15 achievements that pay coins, and a stats screen
