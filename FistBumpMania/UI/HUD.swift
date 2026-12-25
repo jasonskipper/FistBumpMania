@@ -10,6 +10,8 @@ struct HUDModel {
     var health = 3
     var showHealth = true
     var powerups: [(Powerup, Int?)] = []
+    var feverLeft = 0
+    var feverMeter = 0
     var bossName: String?
     var bossFraction: CGFloat = 1
     var duel: (you: Int, bot: Int)?
@@ -87,7 +89,7 @@ final class HUD: SKNode {
         combo.position = CGPoint(x: side, y: size.height - top - 40)
         hearts.position = CGPoint(x: size.width - side, y: size.height - top)
         level.position = CGPoint(x: size.width - side, y: size.height - top - 36)
-        power.position = CGPoint(x: size.width / 2, y: size.height - top - 86)
+        power.position = CGPoint(x: size.width / 2, y: size.height - top - 68)
         barWidth = min(size.width - 80, 260)
         bossName.position = CGPoint(x: size.width / 2, y: size.height - top - 112)
         barBack.position = CGPoint(x: (size.width - barWidth) / 2, y: size.height - top - 146)
@@ -109,7 +111,13 @@ final class HUD: SKNode {
         } else {
             hearts.text = ""
         }
-        power.text = m.powerups.map { p, n in n.map { "\(p.emoji)\($0)" } ?? p.emoji }.joined(separator: "  ")
+        var strip = m.powerups.map { p, n in n.map { "\(p.emoji)\($0)" } ?? p.emoji }
+        if m.feverLeft > 0 {
+            strip.insert("🔥FEVER \(m.feverLeft)", at: 0)
+        } else if m.feverMeter >= GameState.feverHits / 2 {
+            strip.insert("🔥\(m.feverMeter)/\(GameState.feverHits)", at: 0)
+        }
+        power.text = strip.joined(separator: "  ")
         if let name = m.bossName {
             bossName.text = name
             barBack.isHidden = false

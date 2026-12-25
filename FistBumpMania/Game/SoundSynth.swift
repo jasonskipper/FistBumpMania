@@ -2,7 +2,7 @@ import Foundation
 
 enum SoundEffect: String, CaseIterable {
     case tap, windup, punch, bumpWeak, bumpGood, bumpGreat, bumpPerfect
-    case hurt, boom, dodge, pickup, powerup, comboUp, win, gameOver, buy
+    case hurt, boom, dodge, pickup, powerup, comboUp, win, gameOver, buy, stomp, freeze, fever
 
     static func bump(_ g: Grade) -> SoundEffect {
         switch g {
@@ -60,6 +60,11 @@ enum SoundSynth {
         case .win: return notes([523, 659, 784], step: 0.12, length: 0.22, gain: 0.3)
             + notes([1047, 784, 1319], step: 0, length: 0.7, gain: 0.2, at: 0.36)
         case .gameOver: return notes([440, 370, 311, 220], step: 0.16, length: 0.32, gain: 0.3)
+        case .stomp: return [Voice(wave: .sine, length: 0.35, from: 90, to: 30, gain: 0.95, decay: 3),
+                             Voice(wave: .noise, length: 0.2, from: 900, to: 200, gain: 0.5)]
+        case .freeze: return notes([2093, 1760, 1480, 1245], step: 0.05, length: 0.22, gain: 0.2, wave: .sine)
+        case .fever: return notes([523, 659, 784, 1047, 1319, 1568, 2093], step: 0.05, length: 0.3, gain: 0.24)
+            + [Voice(wave: .noise, length: 0.5, from: 300, to: 6000, gain: 0.2, decay: 1)]
         case .buy: return notes([1319, 1760, 2093], step: 0.06, length: 0.22, gain: 0.25)
         }
     }

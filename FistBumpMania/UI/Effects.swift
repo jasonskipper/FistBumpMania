@@ -87,6 +87,19 @@ final class Effects {
         }
     }
 
+    /// One streak of wind drifting up (1) or down (-1).
+    func gust(direction: CGFloat) {
+        guard !Effects.calm else { return }
+        let l = SKSpriteNode(color: .white, size: CGSize(width: 2.5, height: .random(in: 28...70)))
+        l.alpha = 0.4
+        l.zPosition = 3
+        l.position = CGPoint(x: .random(in: 0...scene.size.width),
+                             y: scene.size.height * (direction > 0 ? .random(in: 0.2...0.5) : .random(in: 0.45...0.75)))
+        world.addChild(l)
+        l.run(.sequence([.group([.moveBy(x: 0, y: direction * 170, duration: 0.7), .fadeOut(withDuration: 0.7)]),
+                         .removeFromParent()]))
+    }
+
     /// Expanding ring.
     func shockwave(at p: CGPoint, color: UIColor, size: CGFloat) {
         guard !Effects.calm else { return }

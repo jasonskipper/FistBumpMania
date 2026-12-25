@@ -47,6 +47,25 @@ final class ScreenTests: StoreTestCase {
         }
     }
 
+    func testBossSelectOpensOnlyReachedBosses() {
+        for size in Self.sizes {
+            Store.bossReached = 2
+            let menu = MenuScene(size: size)
+            var shown: SKScene?
+            menu.navigate = { shown = $0 }
+            menu.rebuild()
+            tap("mode_boss", in: menu)
+            let select = shown as! BossSelectScene
+            shown = nil
+            select.navigate = { shown = $0 }
+            select.rebuild()
+            tap("boss_3", in: select)
+            XCTAssertNil(shown, "locked")
+            tap("boss_2", in: select)
+            XCTAssertEqual((shown as? GameScene)?.startBoss, 2)
+        }
+    }
+
     func testSettingsToggleAndStick() {
         let s = SettingsScene(size: Self.sizes[0])
         var shown: SKScene?
@@ -83,7 +102,7 @@ final class ScreenTests: StoreTestCase {
 
     func testButtonsDoNotOverlap() {
         for size in Self.sizes {
-            for scene in [MenuScene(size: size), SettingsScene(size: size), SkinsScene(size: size)] as [ScreenScene] {
+            for scene in [MenuScene(size: size), SettingsScene(size: size), SkinsScene(size: size), BossSelectScene(size: size)] as [ScreenScene] {
                 scene.rebuild()
                 let buttons = scene.children.filter { $0.name != nil }
                 for (i, a) in buttons.enumerated() {

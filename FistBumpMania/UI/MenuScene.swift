@@ -8,12 +8,8 @@ final class MenuScene: ScreenScene {
         super.didMove(to: view)
         #if DEBUG
         // Test hooks: `-mode boss` jumps straight into a mode, `-screen settings` into a screen,
-        // `-skin golden` puts on a skin (and resets coins).
-        let args = ProcessInfo.processInfo.arguments
-        func value(_ flag: String) -> String? {
-            guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
-            return args[i + 1]
-        }
+        // `-boss 3` into a boss fight, `-skin golden` puts on a skin (and resets coins).
+        let value = GameScene.launchValue
         guard !MenuScene.usedLaunchArguments else { return }
         MenuScene.usedLaunchArguments = true
         if let skin = value("-skin").flatMap(Skin.init(rawValue:)) {
@@ -22,7 +18,13 @@ final class MenuScene: ScreenScene {
             _ = w.buy(skin)
             Store.wallet = w
         }
-        if let m = value("-mode").flatMap(GameMode.init(rawValue:)) {
+        if let n = value("-boss").flatMap(Int.init), Campaign.bosses.indices.contains(n - 1) {
+            Store.bossReached = max(Store.bossReached, n - 1)
+            run(.sequence([.wait(forDuration: 0.3), .run { [weak self] in
+                guard let self else { return }
+                self.navigate(GameScene(size: self.size, mode: .boss, startBoss: n - 1))
+            }]))
+        } else if let m = value("-mode").flatMap(GameMode.init(rawValue:)) {
             run(.sequence([.wait(forDuration: 0.3), .run { [weak self] in self?.start(m) }]))
         } else if let s = value("-screen") {
             run(.sequence([.wait(forDuration: 0.3), .run { [weak self] in self?.tapped(s) }]))
@@ -105,6 +107,9 @@ final class MenuScene: ScreenScene {
         } else if name == "skins" {
             Audio.play(.tap)
             navigate(SkinsScene(size: size))
+        } else if name == "bosses" || (name == "mode_boss" && Store.bossReached > 0) {
+            Audio.play(.tap)
+            navigate(BossSelectScene(size: size))
         } else if name.hasPrefix("mode_"), let m = GameMode(rawValue: String(name.dropFirst(5))) {
             start(m)
         }

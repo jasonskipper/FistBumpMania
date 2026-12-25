@@ -30,6 +30,18 @@ enum Store {
         return true
     }
 
+    /// Highest boss (0-based) reached so far.
+    static var bossReached: Int {
+        get { d.integer(forKey: "bossReached") }
+        set { d.set(newValue, forKey: "bossReached") }
+    }
+
+    /// Hazards whose first-time tip has been shown.
+    static var seenTips: Set<String> {
+        get { Set(d.stringArray(forKey: "seenTips") ?? []) }
+        set { d.set(newValue.sorted(), forKey: "seenTips") }
+    }
+
     static var wallet: Wallet {
         get { d.data(forKey: "wallet").flatMap { try? JSONDecoder().decode(Wallet.self, from: $0) } ?? Wallet() }
         set { d.set(try? JSONEncoder().encode(newValue), forKey: "wallet") }

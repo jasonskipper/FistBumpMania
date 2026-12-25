@@ -28,15 +28,21 @@ Miss, punch too early, or get hit and you lose a heart. Three PERFECTs in a row 
 
 ### Hazards, pickups, powerups
 - **⚠️ Spiked fists** hurt if you bump them — dodge by parking your fist away from the line and *not* releasing.
+- **💨 Wind** pushes your fist up or down while you aim.
+- **❄️ Ice gloves** make your next round sluggish if you bump them. A PERFECT shatters the ice, or just dodge.
+- **👥 Decoys:** two fists wind up, but the fake fades away before the punch.
 - **Orbs** float mid-screen and are collected by your flying fist: ❤️ hearts, ⭐ stars, 💣 bombs, and powerups.
   Grabbing one means aiming off the bot's line — risk and reward.
 - **Powerups:** 🍄 Giant Fist · 🎯 Focus (wider timing) · 🧲 Magnet · 🛡️ Shield · 💎 Double Points
+
+### Fever
+Ten clean hits (GREAT, PERFECT or a dodge) without a WEAK bump or taking a hit start **Fever**: five rounds of double points.
 
 ### Modes
 | Mode | Goal |
 |------|------|
 | ♾️ Endless Rally | Survive as long as you can; opponents get faster and trickier |
-| 👑 Boss Bumps | Beat 5 bosses — PERFECT hits hurt them most |
+| 👑 Boss Bumps | Beat 8 bosses, each with their own trick — PERFECT hits hurt them most. Start from any boss you have reached |
 | ⚔️ Duel | First to 3 round wins against a bot |
 | 📅 Daily Challenge | A date-seeded run, the same for everyone that day |
 
@@ -76,13 +82,14 @@ xcodebuild -project FistBumpMania.xcodeproj -scheme FistBumpMania \
 ```
 Unit tests cover grading windows, scoring/combo/health rules, powerups, and the seeded RNG.
 
-Every push also runs these tests on GitHub's Mac runners, on a large and a small iPhone,
-autoplays each mode, and saves screenshots to the run's page (see `.github/workflows/ios.yml`).
+Every push also runs these tests on GitHub's Mac runners. Put `[full]` in a commit message to also build
+for release, autoplay the game on a large and a small iPhone, and save screenshots to the run's page
+(see `.github/workflows/ios.yml`).
 
 ### Debug autopilot
 Debug builds accept launch arguments for simulator soak testing:
 `-autoplay` (a bot plays for you) and `-mode endless|boss|duel|daily` (skip the menu).
-Also `-screen settings|skins`, `-skin ice|golden|robot|flaming` (resets coins), and `-gameover` (with `-mode`).
+Also `-screen settings|skins|bosses`, `-boss 1..8`, `-hazard spike|wind|ice|decoy`, `-fever`, `-skin ice|golden|robot|flaming` (resets coins), and `-gameover` (with `-mode`).
 These are compiled out of release builds.
 
 ## Project layout
@@ -110,9 +117,8 @@ Details and free-asset sources are in [ART.md](ART.md).
 ## Roadmap
 - [x] M1 Core loop · M2 Vertical aiming · M3 Hazards & powerups · M4 Bots & modes
 - [x] M5 Sound, settings, impact effects, coins and skins, accessibility
-- [ ] Real art and music
-- [ ] M6 Game Center leaderboards and online 1v1
-- [ ] M7 App Store release
+- [ ] M6 Boss moves, new hazards, Fever, achievements, daily sharing, music
+- [ ] M7 Real art · M8 Game Center and online 1v1 · M9 App Store release
 
 Full details in [PLAN.md](PLAN.md).
 
