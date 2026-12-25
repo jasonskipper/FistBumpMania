@@ -110,9 +110,8 @@ Details and free-asset sources are in [ART.md](ART.md).
 ## Roadmap
 - [x] M1 Core loop · M2 Vertical aiming · M3 Hazards & powerups · M4 Bots & modes
 - [x] M5 Sound, settings, impact effects, coins and skins, accessibility
-- [ ] Real art and music
-- [ ] M6 Game Center leaderboards and online 1v1
-- [ ] M7 App Store release
+- [ ] M6 Boss moves, new hazards, Fever, achievements, daily sharing, music
+- [ ] M7 Real art · M8 Game Center and online 1v1 · M9 App Store release
 
 Full details in [PLAN.md](PLAN.md).
 

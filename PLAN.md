@@ -67,7 +67,7 @@ their fist vertically, then **taps** to commit the punch.
   - *Boss Bumps* — a campaign of opponents, each with a health bar.
   - *Duel* — best-of-5 vs. a bot.
   - *Daily Challenge* — fixed seed per day, shared leaderboard.
-  - *Online 1v1* — Game Center real-time match (Milestone 6).
+  - *Online 1v1* — Game Center real-time match (Milestone 8).
 - **Meta:** unlockable fist skins (robot, flaming, golden, cartoon), coins to buy them, stats screen.
 
 ---
@@ -113,7 +113,7 @@ Split `GameScene.swift` (~500 lines) into:
 - `Haptics`, `Audio`, `Store` (persistence)
 Add a unit-test target for `Grading` and difficulty curves.
 
-### Online (Milestone 6)
+### Online (Milestone 8)
 Use **Game Center** (GameKit): leaderboards, achievements, and real-time
 1v1 matches. No custom server. For the match, both devices exchange tap
 timestamps (synced to a shared clock estimate) and each computes the same
@@ -208,12 +208,33 @@ One PR, one commit per step, in this order. Every step must pass CI before the n
 
 **Not in M5:** final artwork and app icon (art style not chosen), music, launch screen.
 
-### M6 — Game Center and online
+### M6 — More game
+Goal: new things to master, bigger moments, and reasons to come back. Two PRs.
+
+**PR 1: bosses, hazards, Fever**
+- [x] Step 1: `FistSim` holds the punch rules (unit-tested); `GameScene` split into files
+- [ ] Step 2: a signature move per boss, anger at half health, three new bosses, boss select
+      (Tina double feint, Sam second punch, Bruno stomp, Niko fading guide, Mirror Max, Frosty Fay, The Champ mixes all)
+- [ ] Step 3: hazards: ice glove (sluggish next round), decoy (two fists, one real), wind
+- [ ] Step 4: Fever: a 10-hit combo gives a few rounds of double points and bigger impacts
+
+**PR 2: reasons to come back**
+- [ ] Step 5: about 15 achievements that pay coins, and a stats screen
+- [ ] Step 6: daily streak bonus and a shareable daily result
+- [ ] Step 7: music loop generated in code, with its own setting
+
+Rules: one new idea at a time, with a one-line tip the first time; every move gives a visible or
+audible warning; the Daily Challenge stays the same for everyone.
+
+### M7 — Art
+- [ ] Pick a style (cartoon, pixel, flat), then fists, background, orbs, app icon, launch screen
+
+### M8 — Game Center and online
 - [ ] Sign-in, leaderboards (high score, daily), achievements
 - [ ] Real-time 1v1 matches with bot fallback
 - [ ] Network timing sync and result reconciliation
 
-### M7 — App Store
+### M9 — App Store
 - [ ] Apple Developer Program enrollment ($99/yr)
 - [ ] Bundle ID, signing, capabilities in Xcode
 - [ ] Physical-device testing (performance, haptics, notch/Dynamic Island, small screens like iPhone SE)
@@ -233,7 +254,7 @@ One PR, one commit per step, in this order. Every step must pass CI before the n
 
 ## 5. Open Questions
 - Drag anywhere vs. thumb zone for vertical aiming?
-- Monetization: paid, free with ads, or free with cosmetic-only IAP? (Decide before M7; affects design of coins/skins.)
+- Monetization: paid, free with ads, or free with cosmetic-only IAP? (Decide before M9; affects design of coins/skins.)
 - Sound/music: effects will be generated in code (M5); music undecided.
 - Final art style: cartoon, pixel, or flat/vector?
 - App Store name availability for "Fist Bump Mania".

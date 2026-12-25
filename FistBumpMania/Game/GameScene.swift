@@ -8,94 +8,89 @@ final class GameScene: SKScene {
 
     // MARK: - Types
 
-    private enum Phase { case intro, waiting, windup, flying, resolved, between, gameOver }
-    private enum Next { case round, nextBoss, over(title: String, won: Bool) }
+    enum Phase { case intro, waiting, windup, flying, resolved, between, gameOver }
+    enum Next { case round, nextBoss, over(title: String, won: Bool) }
 
     // MARK: - Config
 
     let mode: GameMode
-    private let rng = GameRNG()
-    private var dailyDay = Store.dailyKey()
+    let rng = GameRNG()
+    var dailyDay = Store.dailyKey()
 
     // MARK: - Nodes
 
-    private let world = SKNode()
-    private var background = SKSpriteNode()
-    private let centerLine = SKShapeNode()
-    private let guideLine = SKShapeNode()
-    private var playerFist = SKSpriteNode()
-    private var botFist = SKSpriteNode()
-    private let botTag = SKLabelNode()
-    private let hud = HUD()
-    private let bannerLabel = SKLabelNode()
-    private let subLabel = SKLabelNode()
-    private let hintLabel = SKLabelNode()
-    private var effects: Effects!
-    private var orb: OrbNode?
-    private var built = false
+    let world = SKNode()
+    var background = SKSpriteNode()
+    let centerLine = SKShapeNode()
+    let guideLine = SKShapeNode()
+    var playerFist = SKSpriteNode()
+    var botFist = SKSpriteNode()
+    let botTag = SKLabelNode()
+    let hud = HUD()
+    let bannerLabel = SKLabelNode()
+    let subLabel = SKLabelNode()
+    let hintLabel = SKLabelNode()
+    var effects: Effects!
+    var orb: OrbNode?
+    var built = false
 
     // MARK: - State
 
-    private var phase: Phase = .intro
-    private var nextStep: Next = .round
-    private var state = GameState()
-    private var powerups = ActivePowerups()
-    private var profile = BotProfile.rookie
-    private var spiky = false
-    private var willFeint = false
-    private var plan: RoundPlan!
-    private var roundIndex = 0   // rounds finished this run
-    private var windupIndex = 0  // wind-ups so far this round (feints add more)
-    private var bossIndex = 0
-    private var bossHP = 0
-    private var duelYou = 0
-    private var duelBot = 0
-    private var duelRounds = 0
-    private var duelProfile = BotProfile.rookie
+    var phase: Phase = .intro
+    var nextStep: Next = .round
+    var state = GameState()
+    var powerups = ActivePowerups()
+    var profile = BotProfile.rookie
+    var spiky = false
+    var willFeint = false
+    var plan: RoundPlan!
+    var roundIndex = 0   // rounds finished this run
+    var windupIndex = 0  // wind-ups so far this round (feints add more)
+    var bossIndex = 0
+    var bossHP = 0
+    var duelYou = 0
+    var duelBot = 0
+    var duelRounds = 0
+    var duelProfile = BotProfile.rookie
 
-    private var playerLaunched = false
-    private var botLaunched = false
-    private var passed = false
-    private var dodging = false
-    private var timer: TimeInterval = 0
-    private var windupTime: TimeInterval = 0.6
-    private var roundClock: TimeInterval = 0
-    private var lastUpdate: TimeInterval = 0
-    private var phaseEnteredAt: TimeInterval = 0
+    var sim = FistSim()
+    var timer: TimeInterval = 0
+    var windupTime: TimeInterval = 0.6
+    var roundClock: TimeInterval = 0
+    var lastUpdate: TimeInterval = 0
+    var phaseEnteredAt: TimeInterval = 0
 
     // Slow motion after a PERFECT. Starts once the grade is decided, so it never affects timing.
-    private static let slowMoSpeed = 0.25
-    private static let slowMoLength: TimeInterval = 0.28
-    private var slowMoLeft: TimeInterval = 0
+    static let slowMoSpeed = 0.25
+    static let slowMoLength: TimeInterval = 0.28
+    var slowMoLeft: TimeInterval = 0
 
     // Input
-    private var aiming = false
-    private var lastTouchY: CGFloat = 0
-    private var targetY: CGFloat = 0
+    var aiming = false
+    var lastTouchY: CGFloat = 0
+    var targetY: CGFloat = 0
 
     // Layout / positions
-    private var fistSize: CGFloat = 90
-    private var pullback: CGFloat { fistSize * 0.8 }
-    private var playerRestX: CGFloat = 0
-    private var botRestX: CGFloat = 0
-    private var centerX: CGFloat = 0
-    private var laneMin: CGFloat = 0
-    private var laneMax: CGFloat = 0
-    private var playerX: CGFloat = 0
-    private var playerY: CGFloat = 0
-    private var botX: CGFloat = 0
-    private var botY: CGFloat = 0
-    private var botBase: CGFloat = 0
-    private var botAmp: CGFloat = 0
-    private var botPhase: CGFloat = 0
-    private var botJitter: CGFloat = 0
+    var fistSize: CGFloat { sim.fistSize }
+    var centerX: CGFloat = 0
+    var laneMin: CGFloat = 0
+    var laneMax: CGFloat = 0
+    var botBase: CGFloat = 0
+    var botAmp: CGFloat = 0
+    var botPhase: CGFloat = 0
+    var botJitter: CGFloat = 0
 
-    private var playerHalf: CGFloat { fistSize * 0.4 * (powerups.isActive(.giant) ? 1.6 : 1) }
-    private var botHalf: CGFloat { fistSize * 0.4 * profile.sizeScale }
+    var playerHalf: CGFloat { fistSize * 0.4 * (powerups.isActive(.giant) ? 1.6 : 1) }
+    var botHalf: CGFloat { fistSize * 0.4 * profile.sizeScale }
+
+    #if DEBUG
+    var autoFireIn: TimeInterval?
+    var autoRestartIn: TimeInterval = 1.5
+    #endif
 
     // MARK: - Difficulty
 
-    private var level: Int {
+    var level: Int {
         switch mode {
         case .endless: return 1 + state.bumps / 4
         case .daily: return 1 + roundIndex / 4   // by round, so it is the same for everyone
@@ -103,9 +98,9 @@ final class GameScene: SKScene {
         case .duel: return 3 + duelRounds / 2
         }
     }
-    private var flySpeed: CGFloat { min(480 + CGFloat(level - 1) * 28, 900) * profile.speedScale }
-    private var baseWindup: Double { max(0.65 - Double(level - 1) * 0.03, 0.28) * profile.windupScale }
-    private var spikyChance: Double {
+    var flySpeed: CGFloat { min(480 + CGFloat(level - 1) * 28, 900) * profile.speedScale }
+    var baseWindup: Double { max(0.65 - Double(level - 1) * 0.03, 0.28) * profile.windupScale }
+    var spikyChance: Double {
         switch mode {
         case .endless, .daily: return level >= 3 ? 0.15 : 0
         case .boss: return bossIndex >= 2 ? 0.2 : 0
@@ -197,20 +192,20 @@ final class GameScene: SKScene {
         layout()
     }
 
-    private func layout() {
+    func layout() {
         guard size.width > 0 else { return }
         background.texture = Art.background(size: size)
         background.size = size
 
-        fistSize = min(size.width * 0.24, 110)
-        playerRestX = fistSize * 0.55
-        botRestX = size.width - fistSize * 0.55 - pullback
-        centerX = (playerRestX + botRestX + pullback) / 2
+        sim.fistSize = min(size.width * 0.24, 110)
+        sim.playerRestX = fistSize * 0.55
+        sim.botRestX = size.width - fistSize * 0.55 - sim.pullback
+        centerX = (sim.playerRestX + sim.botRestX + sim.pullback) / 2
         laneMin = size.height * 0.27
         laneMax = size.height * 0.68
-        if playerY == 0 { playerY = (laneMin + laneMax) / 2; targetY = playerY; botY = playerY }
-        playerX = playerFist.position.x == 0 ? playerRestX : playerX
-        botX = botFist.position.x == 0 ? botRestX : botX
+        if sim.playerY == 0 { sim.playerY = (laneMin + laneMax) / 2; targetY = sim.playerY; sim.botY = sim.playerY }
+        sim.playerX = playerFist.position.x == 0 ? sim.playerRestX : sim.playerX
+        sim.botX = botFist.position.x == 0 ? sim.botRestX : sim.botX
         playerFist.size = CGSize(width: fistSize, height: fistSize)
         botFist.size = CGSize(width: fistSize * profile.sizeScale, height: fistSize * profile.sizeScale)
         botTag.position = CGPoint(x: 0, y: botFist.size.height * 0.5 + 2)
@@ -231,21 +226,21 @@ final class GameScene: SKScene {
         refreshHUD()
     }
 
-    private func applyPositions() {
-        playerFist.position = CGPoint(x: playerX, y: playerY)
-        botFist.position = CGPoint(x: botX, y: botY + botJitter)
+    func applyPositions() {
+        playerFist.position = CGPoint(x: sim.playerX, y: sim.playerY)
+        botFist.position = CGPoint(x: sim.botX, y: sim.botY + botJitter)
     }
 
-    private func clampY(_ y: CGFloat) -> CGFloat { min(max(y, laneMin), laneMax) }
+    func clampY(_ y: CGFloat) -> CGFloat { min(max(y, laneMin), laneMax) }
 
     // MARK: - Flow
 
-    private func setPhase(_ p: Phase) {
+    func setPhase(_ p: Phase) {
         phase = p
         phaseEnteredAt = lastUpdate
     }
 
-    private func showIntro() {
+    func showIntro() {
         setPhase(.intro)
         bannerLabel.setCentered(mode.title, size: 36, color: Grade.perfect.color)
         bannerLabel.alpha = 1
@@ -257,7 +252,7 @@ final class GameScene: SKScene {
         refreshHUD()
     }
 
-    private func startGame() {
+    func startGame() {
         state = GameState()
         powerups = ActivePowerups()
         roundIndex = 0
@@ -274,7 +269,7 @@ final class GameScene: SKScene {
         if mode == .boss { showRoundBanner("BOSS 1\n\(Campaign.bosses[0].name)") } else { beginRound() }
     }
 
-    private func showRoundBanner(_ text: String) {
+    func showRoundBanner(_ text: String) {
         // Below the boss name and health bar.
         bannerLabel.position.y = size.height * 0.62
         bannerLabel.setCentered(text, size: 38, color: UIColor(red: 1, green: 0.5, blue: 0.4, alpha: 1))
@@ -287,7 +282,7 @@ final class GameScene: SKScene {
         refreshHUD()
     }
 
-    private func profileForRound() -> BotProfile {
+    func profileForRound() -> BotProfile {
         switch mode {
         case .endless, .daily: return BotProfile.all[((level - 1) / 3) % BotProfile.all.count]
         case .boss: return Campaign.bosses[bossIndex].profile
@@ -295,7 +290,7 @@ final class GameScene: SKScene {
         }
     }
 
-    private func beginRound() {
+    func beginRound() {
         bannerLabel.alpha = 0
         playerFist.isHidden = false
         botFist.isHidden = false
@@ -308,13 +303,9 @@ final class GameScene: SKScene {
         windupIndex = 0
         spiky = plan.spikeRoll < spikyChance
         willFeint = false
-        playerLaunched = false
-        botLaunched = false
-        passed = false
-        dodging = false
+        sim.startRound()
+        sim.dodgeable = spiky
         roundClock = 0
-        playerX = playerRestX
-        botX = botRestX
         botJitter = 0
 
         botFist.size = CGSize(width: fistSize * profile.sizeScale, height: fistSize * profile.sizeScale)
@@ -339,7 +330,7 @@ final class GameScene: SKScene {
 
     // MARK: - Orbs
 
-    private func spawnOrb() {
+    func spawnOrb() {
         orb?.removeFromParent()
         orb = nil
         guard mode != .duel, level >= 2 || mode == .boss, plan.orbRoll < 0.4 else { return }
@@ -351,7 +342,7 @@ final class GameScene: SKScene {
         orb = o
     }
 
-    private func collect(_ o: OrbNode) {
+    func collect(_ o: OrbNode) {
         let p = o.position
         o.collect()
         switch o.kind {
@@ -385,11 +376,11 @@ final class GameScene: SKScene {
 
     // MARK: - Input
 
-    private func isMenuButton(at p: CGPoint) -> Bool {
+    func isMenuButton(at p: CGPoint) -> Bool {
         nodes(at: p).contains { $0.name == HUD.menuButtonName }
     }
 
-    private func exitToMenu() {
+    func exitToMenu() {
         view?.presentScene(MenuScene(size: size), transition: .fade(withDuration: 0.3))
     }
 
@@ -431,7 +422,7 @@ final class GameScene: SKScene {
     }
 
     /// The skin's decoration, dropped behind the flying fist.
-    private func dropTrail() {
+    func dropTrail() {
         guard let emoji = Store.wallet.selected.trail else { return }
         for i in 0..<4 {
             world.run(.sequence([.wait(forDuration: 0.05 * Double(i)), .run { [weak self] in
@@ -439,8 +430,8 @@ final class GameScene: SKScene {
                 let l = SKLabelNode(text: emoji)
                 l.fontSize = self.fistSize * 0.3
                 l.verticalAlignmentMode = .center
-                l.position = CGPoint(x: self.playerX - self.fistSize * 0.45,
-                                     y: self.playerY + .random(in: -0.2...0.2) * self.fistSize)
+                l.position = CGPoint(x: self.sim.playerX - self.fistSize * 0.45,
+                                     y: self.sim.playerY + .random(in: -0.2...0.2) * self.fistSize)
                 l.zPosition = 3
                 self.world.addChild(l)
                 l.run(.sequence([.group([.fadeOut(withDuration: 0.4), .scale(to: 0.4, duration: 0.4)]), .removeFromParent()]))
@@ -448,13 +439,13 @@ final class GameScene: SKScene {
         }
     }
 
-    private func launchPlayer() {
-        guard !playerLaunched, !dodging, !passed else { return }
+    func launchPlayer() {
+        guard sim.canLaunch else { return }
         if powerups.isActive(.magnet), phase != .waiting {
-            targetY = botY
-            playerY += (botY - playerY) * 0.6
+            targetY = sim.botY
+            sim.playerY += (sim.botY - sim.playerY) * 0.6
         }
-        playerLaunched = true
+        sim.playerLaunched = true
         Haptics.light()
         Audio.play(.punch)
         dropTrail()
@@ -473,8 +464,8 @@ final class GameScene: SKScene {
         guard dt > 0, built else { return }
         roundClock += dt
 
-        if !playerLaunched {
-            playerY += (targetY - playerY) * min(1, CGFloat(dt) * 20)
+        if !sim.playerLaunched {
+            sim.playerY += (targetY - sim.playerY) * min(1, CGFloat(dt) * 20)
         }
 
         switch phase {
@@ -487,17 +478,17 @@ final class GameScene: SKScene {
 
         case .waiting:
             let bob = clampY(botBase + botAmp * sin(CGFloat(roundClock) * 2 * .pi / 2.6 + botPhase))
-            botY += (bob - botY) * min(1, CGFloat(dt) * 6)
-            if !botLaunched { botX = max(botRestX, botX - 900 * CGFloat(dt)) }
+            sim.botY += (bob - sim.botY) * min(1, CGFloat(dt) * 6)
+            if !sim.botLaunched { sim.botX = max(sim.botRestX, sim.botX - 900 * CGFloat(dt)) }
             timer -= dt
-            if timer <= 0 && !playerLaunched { startWindup() }
+            if timer <= 0 && !sim.playerLaunched { startWindup() }
             stepFists(CGFloat(dt))
 
         case .windup:
             timer -= dt
             let p = 1 - CGFloat(max(timer, 0) / windupTime)
             let eased = 1 - (1 - p) * (1 - p)
-            botX = botRestX + pullback * eased
+            sim.botX = sim.botRestX + sim.pullback * eased
             botFist.colorBlendFactor = spiky ? 0.8 + 0.15 * p : 0.55 * p
             if !spiky { botFist.color = UIColor(red: 1, green: 0.15, blue: 0.1, alpha: 1) }
             botJitter = CGFloat.random(in: -3...3) * p
@@ -520,14 +511,14 @@ final class GameScene: SKScene {
         #endif
     }
 
-    private func startWindup() {
+    func startWindup() {
         timer = windupTime
         Audio.play(.windup)
         willFeint = !spiky && plan.feints(windup: windupIndex, chance: profile.feintChance)
         // Lock onto the current height and show the guide line.
         let path = CGMutablePath()
-        path.move(to: CGPoint(x: 0, y: botY))
-        path.addLine(to: CGPoint(x: size.width, y: botY))
+        path.move(to: CGPoint(x: 0, y: sim.botY))
+        path.addLine(to: CGPoint(x: size.width, y: sim.botY))
         guideLine.path = path
         guideLine.strokeColor = spiky ? UIColor(red: 0.8, green: 0.4, blue: 1, alpha: 1) : UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1)
         guideLine.lineWidth = 3
@@ -535,316 +526,45 @@ final class GameScene: SKScene {
         setPhase(.windup)
     }
 
-    private func finishWindup() {
+    func finishWindup() {
         botJitter = 0
         if willFeint {
             willFeint = false
-            effects.popup("FEINT!", at: CGPoint(x: botX - 10, y: botY + fistSize * 0.9), color: .orange, size: 24, life: 0.6)
+            effects.popup("FEINT!", at: CGPoint(x: sim.botX - 10, y: sim.botY + fistSize * 0.9), color: .orange, size: 24, life: 0.6)
             guideLine.run(.fadeOut(withDuration: 0.2))
             botFist.colorBlendFactor = 0
             timer = plan.feintWaits[windupIndex]
             windupIndex += 1
             setPhase(.waiting)
         } else {
-            botLaunched = true
+            sim.botLaunched = true
             setPhase(.flying)
         }
     }
 
     // MARK: - Fist physics
 
-    private func stepFists(_ dt: CGFloat) {
-        if playerLaunched { playerX += flySpeed * dt }
-        if botLaunched { botX -= flySpeed * dt }
-
-        if playerLaunched, let o = orb, o.isActive,
-           hypot(playerX - o.position.x, playerY - o.position.y) < playerHalf + o.radius {
+    func stepFists(_ dt: CGFloat) {
+        sim.speed = flySpeed
+        sim.playerHalf = playerHalf
+        sim.botHalf = botHalf
+        sim.move(dt)
+        if sim.playerLaunched, let o = orb, o.isActive,
+           hypot(sim.playerX - o.position.x, sim.playerY - o.position.y) < playerHalf + o.radius {
             collect(o)
         }
-
-        if passed {
-            if playerX - botX > playerHalf + botHalf { passed = false; resolvePassed() }
-            return
-        }
-        if dodging {
-            if botX < playerRestX - fistSize { dodging = false; resolveDodge() }
-            return
-        }
-
-        let overlap = (playerX + playerHalf) - (botX - botHalf)
-        guard overlap > 0 else { return }
-
-        if playerLaunched && botLaunched {
-            let dy = abs(playerY - botY)
-            if dy > (playerHalf + botHalf) * 1.05 {
-                passed = true   // fists slide past each other
-                return
-            }
-            playerX -= overlap / 2
-            botX += overlap / 2
-            resolveBump()
-        } else if playerLaunched {
-            playerX -= overlap / 2
-            botX += overlap / 2
-            resolveTooEarly()
-        } else if spiky && abs(playerY - botY) > (playerHalf + botHalf) * 1.05 {
-            dodging = true  // spiked fist flies past your fist harmlessly
-            aiming = false
-        } else {
-            botX += overlap
-            resolveOuch()
+        switch sim.collide() {
+        case .bump: resolveBump()
+        case .tooEarly: resolveTooEarly()
+        case .ouch: resolveOuch()
+        case .missed: resolveMissed()
+        case .dodged: resolveDodge()
+        case nil: if sim.dodging { aiming = false }
         }
     }
 
-    private func retract(_ dt: Double) {
-        let step = CGFloat(dt) * 1800
-        playerX = max(playerRestX, playerX - step)
-        botX = min(botRestX, botX + step)
+    func retract(_ dt: Double) {
+        sim.retract(CGFloat(dt))
         botFist.colorBlendFactor = max(0, botFist.colorBlendFactor - CGFloat(dt) * 3)
     }
-
-    // MARK: - Outcomes
-
-    /// Where a result message goes for a hit at height `y`: above it, or below if that would cover the HUD.
-    /// `line` 0 is the headline, then 1, 2 for the text under it.
-    private func messageY(_ y: CGFloat, line: Int = 0) -> CGFloat {
-        let hudBottom = size.height - topInset(view: view, size: size) - 6 - (mode == .boss ? 165 : 90)
-        let above = y + fistSize * 1.2 + 36 < hudBottom
-        if above {
-            return y + fistSize * [1.2, 0.75, -1.3][line]
-        }
-        return y - fistSize * [1.1, 1.5, 1.95][line]
-    }
-
-    private func resolveBump() {
-        let contact = CGPoint(x: (playerX + playerHalf + botX - botHalf) / 2, y: (playerY + botY) / 2)
-        if spiky {
-            effects.boom(at: contact, size: fistSize)
-            damage("SPIKED!", color: UIColor(red: 0.8, green: 0.4, blue: 1, alpha: 1), at: contact)
-            botWinsRound()
-            finishRound(delay: 0.8)
-            return
-        }
-
-        // Timing: how different were the two flight times (positive = you were early).
-        let playerFlight = playerX - playerRestX
-        let botFlight = botRestX + pullback - botX
-        let flightDiff = (playerFlight - botFlight) / flySpeed
-        let timingGrade = Grading.timingGrade(error: flightDiff, scale: powerups.isActive(.focus) ? 1.6 : 1)
-        // Alignment: vertical gap in fist heights.
-        let dy = (playerY - botY) / fistSize
-        let alignGrade = Grading.alignmentGrade(offset: dy, scale: powerups.isActive(.giant) ? 1.35 : 1)
-        let grade = min(timingGrade, alignGrade)
-
-        let oldMultiplier = state.multiplier
-        let result = state.applyBump(grade, bonus: powerups.isActive(.double) ? 2 : 1)
-        if result.healed { effects.popup("+❤️", at: CGPoint(x: size.width - 60, y: size.height - 110), color: .red) }
-
-        var notes: [String] = []
-        if timingGrade <= .good { notes.append(flightDiff > 0 ? "early" : "late") }
-        if alignGrade <= .good { notes.append(dy > 0 ? "too high" : "too low") }
-        var detail = "+\(result.points)"
-        if !notes.isEmpty { detail += "  (" + notes.joined(separator: ", ") + ")" }
-
-        effects.boom(at: contact, size: fistSize * (grade == .perfect ? 1.6 : 1.1))
-        effects.sparks(at: contact, color: grade.color)
-        effects.popup(grade.title, at: CGPoint(x: size.width / 2, y: messageY(contact.y)), color: grade.color,
-                      size: grade == .perfect ? 46 : 38)
-        effects.popup(detail, at: CGPoint(x: size.width / 2, y: messageY(contact.y, line: 1)), color: .white, size: 20)
-        grade == .perfect ? Haptics.heavy() : Haptics.medium()
-        Audio.play(.bump(grade))
-        effects.shake(intensity: grade == .perfect ? 12 : 6)
-        if grade >= .great {
-            effects.shockwave(at: contact, color: grade.color, size: fistSize * (grade == .perfect ? 1.3 : 0.8))
-            effects.shards(at: contact, color: grade.color, count: grade == .perfect ? 18 : 8)
-        }
-        if grade == .perfect && !Effects.calm {
-            slowMoLeft = GameScene.slowMoLength
-            world.speed = CGFloat(GameScene.slowMoSpeed)
-        }
-        if state.multiplier > oldMultiplier {
-            effects.popup("🔥 COMBO x\(state.multiplier)!", at: CGPoint(x: size.width / 2, y: messageY(contact.y, line: 2)),
-                          color: Grade.perfect.color, size: 28, life: 1)
-            Audio.play(.comboUp)
-        }
-
-        if mode == .boss {
-            let dmg = grade.bossDamage
-            bossHP = max(0, bossHP - dmg)
-            if dmg > 0 {
-                effects.popup("-\(dmg)", at: CGPoint(x: botX, y: contact.y - fistSize * 0.7), color: .red, size: 30)
-            }
-            if bossHP == 0 { state.score += 300 }
-        }
-        if mode == .duel {
-            if grade >= .great { duelYou += 1 } else { duelBot += 1 }
-        }
-        finishRound(delay: 0.75)
-    }
-
-    private func resolveTooEarly() {
-        let p = CGPoint(x: (playerX + botX) / 2, y: (playerY + botY) / 2)
-        effects.popup("TOO EARLY!", at: CGPoint(x: size.width / 2, y: messageY(p.y)), color: .orange, size: 34)
-        effects.sparks(at: p, color: .orange)
-        damage(nil, color: .orange, at: p)
-        botWinsRound()
-        finishRound(delay: 0.8)
-    }
-
-    private func resolveOuch() {
-        let p = CGPoint(x: playerX + playerHalf, y: playerY)
-        effects.popup("OUCH!", at: CGPoint(x: size.width / 2, y: messageY(p.y)), color: .red, size: 40)
-        effects.sparks(at: p, color: .red)
-        damage(nil, color: .red, at: p)
-        effects.flash(color: .red)
-        botWinsRound()
-        finishRound(delay: 0.8)
-    }
-
-    private func resolvePassed() {
-        if spiky { resolveDodge(); return }
-        let msg = playerY > botY ? "MISSED — TOO HIGH!" : "MISSED — TOO LOW!"
-        effects.popup(msg, at: CGPoint(x: size.width / 2, y: messageY(max(playerY, botY))), color: .orange, size: 28)
-        damage(nil, color: .orange, at: CGPoint(x: size.width / 2, y: (playerY + botY) / 2))
-        botWinsRound()
-        finishRound(delay: 0.8)
-    }
-
-    private func resolveDodge() {
-        state.bumps += 1
-        state.combo += 1
-        state.score += 75 * state.multiplier * (powerups.isActive(.double) ? 2 : 1)
-        effects.popup("DODGED!", at: CGPoint(x: size.width / 2, y: messageY(playerY)), color: Grade.great.color, size: 42)
-        effects.sparks(at: CGPoint(x: playerRestX + fistSize, y: playerY), color: Grade.great.color)
-        Haptics.success()
-        Audio.play(.dodge)
-        if mode == .duel { duelYou += 1 }
-        finishRound(delay: 0.6)
-    }
-
-    /// Takes a heart (or spends a shield).
-    private func damage(_ text: String?, color: UIColor, at p: CGPoint) {
-        if let text { effects.popup(text, at: CGPoint(x: size.width / 2, y: messageY(p.y)), color: color, size: 36) }
-        if powerups.consumeShield() {
-            effects.popup("SHIELD BLOCKED!", at: CGPoint(x: size.width / 2, y: p.y + fistSize * 0.7), color: .cyan, size: 24)
-            Haptics.medium()
-        } else {
-            state.applyDamage()
-            Haptics.error()
-            Audio.play(.hurt)
-        }
-        effects.shake(intensity: 10)
-    }
-
-    private func botWinsRound() { if mode == .duel { duelBot += 1 } }
-
-    private func finishRound(delay: TimeInterval) {
-        powerups.endRound()
-        orb?.expire()
-        orb = nil
-        guideLine.run(.fadeOut(withDuration: 0.25))
-        duelRounds += 1
-        roundIndex += 1
-
-        nextStep = .round
-        switch mode {
-        case .endless, .daily:
-            if state.health <= 0 { nextStep = .over(title: "GAME OVER", won: false) }
-        case .boss:
-            if state.health <= 0 {
-                nextStep = .over(title: "GAME OVER", won: false)
-            } else if bossHP <= 0 {
-                nextStep = bossIndex >= Campaign.bosses.count - 1
-                    ? .over(title: "YOU WIN!", won: true)
-                    : .nextBoss
-            }
-        case .duel:
-            if duelYou >= 3 { nextStep = .over(title: "YOU WIN!", won: true) }
-            else if duelBot >= 3 { nextStep = .over(title: "YOU LOSE", won: false) }
-        }
-        timer = delay
-        setPhase(.resolved)
-        refreshHUD()
-    }
-
-    private func advance() {
-        switch nextStep {
-        case .round:
-            beginRound()
-        case .nextBoss:
-            bossIndex += 1
-            bossHP = Campaign.bosses[bossIndex].hp
-            showRoundBanner("BOSS \(bossIndex + 1)\n\(Campaign.bosses[bossIndex].name)")
-        case .over(let title, let won):
-            endGame(title: title, color: won ? Grade.perfect.color : .red, won: won)
-        }
-    }
-
-    private func endGame(title: String, color: UIColor, won: Bool) {
-        Audio.play(won ? .win : .gameOver)
-        let newBest = Store.submit(score: state.score, mode: mode)
-        let coins = Wallet.reward(score: state.score)
-        Store.wallet.earn(coins)
-        setPhase(.gameOver)
-        // Results get the middle of the screen to themselves.
-        playerFist.isHidden = true
-        botFist.isHidden = true
-        bannerLabel.position.y = size.height * 0.62
-        subLabel.position.y = size.height * 0.62 - 45
-        bannerLabel.setCentered(title, size: 44, color: color)
-        bannerLabel.alpha = 1
-        let summary = "Score: \(state.score)\nBest: \(Store.best(mode))" + (newBest ? "\nNEW BEST!" : "") + (coins > 0 ? "\n🪙 +\(coins)" : "")
-        subLabel.setCentered(summary, size: 19, color: UIColor(white: 1, alpha: 0.85))
-        subLabel.alpha = 1
-        hintLabel.text = "TAP TO TRY AGAIN"
-        Effects.pulse(hintLabel)
-        refreshHUD()
-    }
-
-    private func refreshHUD() {
-        var m = HUDModel()
-        m.visible = phase != .intro
-        m.score = state.score
-        m.combo = state.combo
-        m.multiplier = state.multiplier
-        m.level = level
-        m.health = state.health
-        m.showHealth = mode != .duel
-        m.powerups = powerups.list
-        if mode == .boss {
-            let b = Campaign.bosses[min(bossIndex, Campaign.bosses.count - 1)]
-            m.bossName = "BOSS \(bossIndex + 1): \(b.name)"
-            m.bossFraction = CGFloat(bossHP) / CGFloat(b.hp)
-        }
-        if mode == .duel { m.duel = (duelYou, duelBot) }
-        hud.refresh(m)
-    }
-
-    // MARK: - Debug autopilot (simulator soak testing: launch with -autoplay)
-
-    #if DEBUG
-    private var autoFireIn: TimeInterval?
-    private var autoRestartIn: TimeInterval = 1.5
-
-    private func autopilot(_ dt: Double) {
-        guard ProcessInfo.processInfo.arguments.contains("-autoplay") else { return }
-        switch phase {
-        case .intro, .gameOver:
-            autoRestartIn -= dt
-            if autoRestartIn <= 0 { autoRestartIn = 1.5; if phase == .intro { startGame() } else { startGame() } }
-        case .windup, .flying:
-            if !playerLaunched {
-                // Aim at the guide line (or away from it for a spiked fist).
-                targetY = clampY(spiky ? (botY > (laneMin + laneMax) / 2 ? laneMin : laneMax) : botY)
-                if !spiky {
-                    if autoFireIn == nil { autoFireIn = max(timer + Double.random(in: -0.04...0.09), 0.01) }
-                    autoFireIn! -= dt
-                    if autoFireIn! <= 0 { autoFireIn = nil; launchPlayer() }
-                }
-            }
-        default:
-            autoFireIn = nil
-        }
-    }
-    #endif
 }
