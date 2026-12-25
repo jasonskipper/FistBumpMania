@@ -195,9 +195,9 @@ One PR, one commit per step, in this order. Every step must pass CI before the n
 - Done when: tests cover earning, buying, not enough coins, and saved selection.
 
 **Step 5 — Accessibility**
-- [ ] Follow the system Reduce Motion setting, plus the in-game toggle: no shake, flash or slow-motion
-- [ ] Colorblind-safe grade colors; grades always have text as well as color
-- [ ] Check layout on a small iPhone (SE size)
+- [x] Follow the system Reduce Motion setting, plus the in-game toggle: no shake, flash or slow-motion
+- [x] Colorblind-safe grade colors; grades always have text as well as color
+- [x] Check layout on a small iPhone (SE size)
 - Done when: CI screenshots look right on a small and a large iPhone.
 
 **Step 6 — PR write-up**

@@ -6,3 +6,4 @@ build/
 .build/
 # The Xcode project is generated from project.yml (run `xcodegen`)
 FistBumpMania.xcodeproj/
+__pycache__/
