@@ -25,6 +25,13 @@ sleep 4
 check_alive "$pid" menu
 xcrun simctl io "$UDID" screenshot "$OUT/menu.png"
 
+for screen in settings; do
+  pid=$(launch -screen "$screen")
+  sleep 4
+  check_alive "$pid" "$screen"
+  xcrun simctl io "$UDID" screenshot "$OUT/$screen.png"
+done
+
 for mode in endless boss duel daily; do
   pid=$(launch -mode "$mode" -autoplay)
   sleep 3

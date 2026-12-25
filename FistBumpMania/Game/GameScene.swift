@@ -9,7 +9,7 @@ final class GameScene: SKScene {
     // MARK: - Types
 
     private enum Phase { case intro, waiting, windup, flying, resolved, between, gameOver }
-    private enum Next { case round, nextBoss, over(title: String, color: UIColor) }
+    private enum Next { case round, nextBoss, over(title: String, won: Bool) }
 
     // MARK: - Config
 
@@ -209,7 +209,7 @@ final class GameScene: SKScene {
         centerLine.strokeColor = UIColor(white: 1, alpha: 0.22)
         centerLine.lineWidth = 3
 
-        let top = max(view?.safeAreaInsets.top ?? 0, 47) + 6
+        let top = topInset(view: view, size: size) + 6
         hud.layout(size: size, top: top)
         bannerLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.78)
         subLabel.position = CGPoint(x: size.width / 2, y: size.height * 0.78 - 80)
@@ -344,15 +344,19 @@ final class GameScene: SKScene {
                 effects.popup("+50", at: p, color: Grade.perfect.color, size: 30)
             }
             Haptics.success()
+            Audio.play(.pickup)
         case .star:
             state.score += 100
             effects.popup("+100 ⭐️", at: p, color: Grade.perfect.color, size: 30)
             Haptics.success()
+            Audio.play(.pickup)
         case .power(let pu):
             powerups.activate(pu)
             effects.popup(pu.title, at: CGPoint(x: size.width / 2, y: p.y + 40), color: .cyan, size: 34)
             Haptics.success()
+            Audio.play(.powerup)
         case .bomb:
+            Audio.play(.boom)
             effects.sparks(at: p, color: .orange, count: 20)
             effects.boom(at: p, size: fistSize)
             damage("BOOM!", color: .orange, at: p)
@@ -415,6 +419,7 @@ final class GameScene: SKScene {
         }
         playerLaunched = true
         Haptics.light()
+        Audio.play(.punch)
     }
 
     // MARK: - Update loop
@@ -474,6 +479,7 @@ final class GameScene: SKScene {
 
     private func startWindup() {
         timer = windupTime
+        Audio.play(.windup)
         willFeint = !spiky && plan.feints(windup: windupIndex, chance: profile.feintChance)
         // Lock onto the current height and show the guide line.
         let path = CGMutablePath()
@@ -591,6 +597,7 @@ final class GameScene: SKScene {
                       size: grade == .perfect ? 46 : 38)
         effects.popup(detail, at: CGPoint(x: size.width / 2, y: contact.y + fistSize * 0.75), color: .white, size: 20)
         grade == .perfect ? Haptics.heavy() : Haptics.medium()
+        Audio.play(.bump(grade))
         effects.shake(intensity: grade == .perfect ? 12 : 6)
 
         if mode == .boss {
@@ -642,6 +649,7 @@ final class GameScene: SKScene {
         effects.popup("DODGED!", at: CGPoint(x: size.width / 2, y: playerY + fistSize * 1.2), color: Grade.great.color, size: 42)
         effects.sparks(at: CGPoint(x: playerRestX + fistSize, y: playerY), color: Grade.great.color)
         Haptics.success()
+        Audio.play(.dodge)
         if mode == .duel { duelYou += 1 }
         finishRound(delay: 0.6)
     }
@@ -655,6 +663,7 @@ final class GameScene: SKScene {
         } else {
             state.applyDamage()
             Haptics.error()
+            Audio.play(.hurt)
         }
         effects.shake(intensity: 10)
     }
@@ -672,18 +681,18 @@ final class GameScene: SKScene {
         nextStep = .round
         switch mode {
         case .endless, .daily:
-            if state.health <= 0 { nextStep = .over(title: "GAME OVER", color: .red) }
+            if state.health <= 0 { nextStep = .over(title: "GAME OVER", won: false) }
         case .boss:
             if state.health <= 0 {
-                nextStep = .over(title: "GAME OVER", color: .red)
+                nextStep = .over(title: "GAME OVER", won: false)
             } else if bossHP <= 0 {
                 nextStep = bossIndex >= Campaign.bosses.count - 1
-                    ? .over(title: "YOU WIN!", color: Grade.perfect.color)
+                    ? .over(title: "YOU WIN!", won: true)
                     : .nextBoss
             }
         case .duel:
-            if duelYou >= 3 { nextStep = .over(title: "YOU WIN!", color: Grade.perfect.color) }
-            else if duelBot >= 3 { nextStep = .over(title: "YOU LOSE", color: .red) }
+            if duelYou >= 3 { nextStep = .over(title: "YOU WIN!", won: true) }
+            else if duelBot >= 3 { nextStep = .over(title: "YOU LOSE", won: false) }
         }
         timer = delay
         setPhase(.resolved)
@@ -698,12 +707,13 @@ final class GameScene: SKScene {
             bossIndex += 1
             bossHP = Campaign.bosses[bossIndex].hp
             showRoundBanner("BOSS \(bossIndex + 1)\n\(Campaign.bosses[bossIndex].name)")
-        case .over(let title, let color):
-            endGame(title: title, color: color)
+        case .over(let title, let won):
+            endGame(title: title, color: won ? Grade.perfect.color : .red, won: won)
         }
     }
 
-    private func endGame(title: String, color: UIColor) {
+    private func endGame(title: String, color: UIColor, won: Bool) {
+        Audio.play(won ? .win : .gameOver)
         let newBest = Store.submit(score: state.score, mode: mode)
         setPhase(.gameOver)
         bannerLabel.position.y = size.height * 0.78

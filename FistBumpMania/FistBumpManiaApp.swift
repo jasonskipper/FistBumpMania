@@ -3,6 +3,8 @@ import SpriteKit
 
 @main
 struct FistBumpManiaApp: App {
+    init() { Audio.prepare() }
+
     var body: some Scene {
         WindowGroup {
             GameView()

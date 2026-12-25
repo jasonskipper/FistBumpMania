@@ -2,7 +2,8 @@ import Foundation
 
 /// Local persistence (UserDefaults): best scores and settings.
 enum Store {
-    private static let d = UserDefaults.standard
+    /// Replaced in tests so they never touch real saves.
+    static var d = UserDefaults.standard
 
     /// yyyymmdd for the Daily Challenge seed and best-score key.
     static func dailyKey(date: Date = Date()) -> Int {
@@ -27,6 +28,17 @@ enum Store {
         guard score > best(mode) else { return false }
         d.set(score, forKey: key(mode))
         return true
+    }
+
+    static var soundOn: Bool {
+        get { d.object(forKey: "sound") as? Bool ?? true }
+        set { d.set(newValue, forKey: "sound") }
+    }
+
+    /// No shaking, flashing or slow motion.
+    static var reduceEffects: Bool {
+        get { d.bool(forKey: "reduceEffects") }
+        set { d.set(newValue, forKey: "reduceEffects") }
     }
 
     static var hapticsOn: Bool {

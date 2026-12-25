@@ -26,6 +26,9 @@ extension SKLabelNode {
 
 /// Visual effects drawn into the game world: popups, sparks, flashes, screen shake.
 final class Effects {
+    /// The player asked for less motion, here or in the iPhone's settings.
+    static var calm: Bool { Store.reduceEffects || UIAccessibility.isReduceMotionEnabled }
+
     private unowned let scene: SKScene
     private unowned let world: SKNode
 
@@ -85,6 +88,7 @@ final class Effects {
     }
 
     func flash(color: UIColor) {
+        guard !Effects.calm else { return }
         let f = SKSpriteNode(color: color, size: scene.size)
         f.anchorPoint = .zero
         f.alpha = 0.35
@@ -94,6 +98,7 @@ final class Effects {
     }
 
     func shake(intensity: CGFloat) {
+        guard !Effects.calm else { return }
         world.removeAction(forKey: "shake")
         var actions: [SKAction] = []
         for i in 0..<6 {

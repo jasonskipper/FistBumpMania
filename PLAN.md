@@ -156,7 +156,7 @@ App Store Connect entry. Bot fallback if matchmaking times out.
 - [x] Mode select screen; Endless, Boss Bumps, Duel
 - [x] Daily Challenge (seeded)
 - [x] Haptics toggle on menu
-- [ ] Full settings screen (M5 step 2)
+- [x] Full settings screen (M5 step 2)
 
 ### M5 — Polish: sound, juice, skins, accessibility
 One PR, one commit per step, in this order. Every step must pass CI before the next starts.
@@ -176,10 +176,10 @@ One PR, one commit per step, in this order. Every step must pass CI before the n
 - Done when: tests show the same day gives the same rounds, on retries and regardless of play.
 
 **Step 2 — Sound effects and settings**
-- [ ] `Audio`: short effects synthesized in code (no licensing): four bump grades, wind-up, punch,
+- [x] `Audio`: short effects synthesized in code (no licensing): four bump grades, wind-up, punch,
       hurt, pickup, powerup, dodge, win, game over
-- [ ] Respects the silent switch and doesn't stop the player's own music
-- [ ] Settings screen: sound, haptics, reduced effects (replaces the menu's haptics toggle)
+- [x] Respects the silent switch and doesn't stop the player's own music
+- [x] Settings screen: sound, haptics, reduced effects (replaces the menu's haptics toggle)
 - Done when: tests cover sound generation and saved settings. How it sounds needs human ears.
 
 **Step 3 — Impact**
