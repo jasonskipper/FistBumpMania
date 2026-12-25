@@ -183,8 +183,8 @@ One PR, one commit per step, in this order. Every step must pass CI before the n
 - Done when: tests cover sound generation and saved settings. How it sounds needs human ears.
 
 **Step 3 — Impact**
-- [ ] Short slow-motion on PERFECT, applied only after the grade is decided, so timing is unaffected
-- [ ] Better impact particles, combo milestones, animated menu
+- [x] Short slow-motion on PERFECT, applied only after the grade is decided, so timing is unaffected
+- [x] Better impact particles, combo milestones, animated menu
 - Done when: grading tests are unchanged and autoplay still passes.
 
 **Step 4 — Coins and fist skins**

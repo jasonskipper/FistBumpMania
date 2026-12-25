@@ -63,6 +63,11 @@ final class GameScene: SKScene {
     private var lastUpdate: TimeInterval = 0
     private var phaseEnteredAt: TimeInterval = 0
 
+    // Slow motion after a PERFECT. Starts once the grade is decided, so it never affects timing.
+    private static let slowMoSpeed = 0.25
+    private static let slowMoLength: TimeInterval = 0.28
+    private var slowMoLeft: TimeInterval = 0
+
     // Input
     private var aiming = false
     private var lastTouchY: CGFloat = 0
@@ -282,6 +287,8 @@ final class GameScene: SKScene {
 
     private func beginRound() {
         bannerLabel.alpha = 0
+        slowMoLeft = 0
+        world.speed = 1
         profile = profileForRound()
         plan = mode == .daily
             ? RoundPlan.daily(day: dailyDay, round: roundIndex)
@@ -425,8 +432,13 @@ final class GameScene: SKScene {
     // MARK: - Update loop
 
     override func update(_ currentTime: TimeInterval) {
-        let dt = lastUpdate == 0 ? 0 : min(currentTime - lastUpdate, 1.0 / 30.0)
+        var dt = lastUpdate == 0 ? 0 : min(currentTime - lastUpdate, 1.0 / 30.0)
         lastUpdate = currentTime
+        if slowMoLeft > 0 {
+            slowMoLeft -= dt
+            dt *= GameScene.slowMoSpeed
+            if slowMoLeft <= 0 { world.speed = 1 }
+        }
         guard dt > 0, built else { return }
         roundClock += dt
 
@@ -582,6 +594,7 @@ final class GameScene: SKScene {
         let alignGrade = Grading.alignmentGrade(offset: dy, scale: powerups.isActive(.giant) ? 1.35 : 1)
         let grade = min(timingGrade, alignGrade)
 
+        let oldMultiplier = state.multiplier
         let result = state.applyBump(grade, bonus: powerups.isActive(.double) ? 2 : 1)
         if result.healed { effects.popup("+❤️", at: CGPoint(x: size.width - 60, y: size.height - 110), color: .red) }
 
@@ -599,6 +612,19 @@ final class GameScene: SKScene {
         grade == .perfect ? Haptics.heavy() : Haptics.medium()
         Audio.play(.bump(grade))
         effects.shake(intensity: grade == .perfect ? 12 : 6)
+        if grade >= .great {
+            effects.shockwave(at: contact, color: grade.color, size: fistSize * (grade == .perfect ? 1.3 : 0.8))
+            effects.shards(at: contact, color: grade.color, count: grade == .perfect ? 18 : 8)
+        }
+        if grade == .perfect && !Effects.calm {
+            slowMoLeft = GameScene.slowMoLength
+            world.speed = CGFloat(GameScene.slowMoSpeed)
+        }
+        if state.multiplier > oldMultiplier {
+            effects.popup("🔥 COMBO x\(state.multiplier)!", at: CGPoint(x: size.width / 2, y: contact.y - fistSize * 1.3),
+                          color: Grade.perfect.color, size: 28, life: 1)
+            Audio.play(.comboUp)
+        }
 
         if mode == .boss {
             let dmg = grade.bossDamage

@@ -29,11 +29,22 @@ final class MenuScene: ScreenScene {
 
     override func build() {
         let top = size.height - topInset(view: view, size: size)
+        if !Effects.calm { addDriftingFists() }
         for (text, dy) in [("FIST BUMP", CGFloat(52)), ("MANIA", 100)] {
-            label(text, size: 46, color: Grade.perfect.color, at: CGPoint(x: size.width / 2, y: top - dy))
+            let l = label(text, size: 46, color: Grade.perfect.color, at: CGPoint(x: size.width / 2, y: top - dy))
+            if !Effects.calm {
+                // Kick in time with the fists.
+                l.run(.repeatForever(.sequence([.wait(forDuration: 1.35), .scale(to: 1.06, duration: 0.07),
+                                                .scale(to: 1, duration: 0.18)])))
+            }
         }
-        for (e, x) in [("🤜", 0.14), ("🤛", 0.86)] {
-            label(e, size: 48, at: CGPoint(x: size.width * x, y: top - 95))
+        for (e, x, push) in [("🤜", 0.14, CGFloat(16)), ("🤛", 0.86, -16)] {
+            let l = label(e, size: 48, at: CGPoint(x: size.width * x, y: top - 95))
+            if !Effects.calm {
+                l.run(.repeatForever(.sequence([.moveBy(x: -push / 2, y: 0, duration: 1.25),
+                                                .moveBy(x: push * 1.5, y: 0, duration: 0.1),
+                                                .moveBy(x: -push, y: 0, duration: 0.25)])))
+            }
         }
 
         // Mode cards fill the space between the title and the bottom buttons.
@@ -60,6 +71,22 @@ final class MenuScene: ScreenScene {
         button("⚙️ SETTINGS", name: "settings", width: 170, at: CGPoint(x: size.width / 2, y: 78))
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         label("v\(version)", size: 12, color: UIColor(white: 1, alpha: 0.45), at: CGPoint(x: size.width / 2, y: 32))
+    }
+
+    /// Faint fists floating up behind the menu.
+    private func addDriftingFists() {
+        for i in 0..<8 {
+            let l = label(i % 2 == 0 ? "🤜" : "🤛", size: .random(in: 26...54),
+                          at: CGPoint(x: .random(in: 0...size.width), y: .random(in: 0...size.height)))
+            l.alpha = 0.09
+            l.zPosition = -5
+            let speed = CGFloat.random(in: 14...30)
+            let height = size.height
+            l.run(.repeatForever(.sequence([
+                .moveBy(x: 0, y: speed, duration: 1),
+                .run { [weak l] in if let l, l.position.y > height + 40 { l.position.y = -40 } },
+            ])))
+        }
     }
 
     override func tapped(_ name: String) {
