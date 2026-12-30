@@ -124,7 +124,8 @@ final class ScreenTests: StoreTestCase {
                     let fa = a.calculateAccumulatedFrame()
                     XCTAssertTrue(CGRect(origin: .zero, size: size).contains(fa), "\(a.name!) off screen at \(size)")
                     for b in buttons[(i + 1)...] {
-                        XCTAssertFalse(fa.intersects(b.calculateAccumulatedFrame()), "\(a.name!) overlaps \(b.name!) at \(size)")
+                        let fb = b.calculateAccumulatedFrame()
+                        XCTAssertFalse(fa.intersects(fb), "\(a.name!) \(fa) overlaps \(b.name!) \(fb) at \(size)")
                     }
                 }
             }

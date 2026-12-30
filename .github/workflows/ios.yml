@@ -42,6 +42,7 @@ jobs:
           ./generate.sh
 
       - name: Build app and tests (Debug)
+        id: build
         run: |
           xcodebuild $XCODE_ARGS -destination "generic/platform=iOS Simulator" \
             -derivedDataPath build/DerivedData -quiet build-for-testing
@@ -59,8 +60,9 @@ jobs:
             -derivedDataPath build/DerivedData -resultBundlePath build/Tests.xcresult \
             -parallel-testing-enabled NO test-without-building 2>&1 | tee build/test.log
 
+      # Also after a failed test: the pictures often show why.
       - name: Screenshots (large iPhone)
-        if: env.FULL == 'true'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && env.FULL == 'true' }}
         run: |
           ./scripts/autoplay_screenshots.sh "$(cat build/sim-large)" \
             build/DerivedData/Build/Products/Debug-iphonesimulator/FistBumpMania.app build/screenshots/large all
@@ -73,7 +75,7 @@ jobs:
             -derivedDataPath build/DerivedDataRelease -configuration Release -quiet build
 
       - name: Screenshots (small iPhone)
-        if: env.FULL == 'true'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && env.FULL == 'true' }}
         run: |
           ./scripts/boot_simulator.sh small build/sim-small
           ./scripts/autoplay_screenshots.sh "$(cat build/sim-small)" \

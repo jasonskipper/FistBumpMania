@@ -49,17 +49,19 @@ final class IconText: SKNode {
         super.init()
         let l = SKLabelNode()
         l.verticalAlignmentMode = .center
-        l.horizontalAlignmentMode = .left
         l.setCentered(text, size: size, color: color)
         addChild(l)
-        let gap = size * 0.2, side = icon == nil ? 0 : size * 1.15
-        let total = side + (icon == nil ? 0 : gap) + l.frame.width
+        // Measured from the text itself: a label's frame also depends on its alignment.
+        let font = UIFont(name: gameFont, size: size) ?? .boldSystemFont(ofSize: size)
+        let width = ceil((text as NSString).size(withAttributes: [.font: font]).width)
+        let gap = text.isEmpty ? 0 : size * 0.2, side = icon == nil ? 0 : size * 1.15
+        let total = side + (icon == nil ? 0 : gap) + width
         if let icon {
             let i = Art.icon(icon, size: side)
             i.position.x = -total / 2 + side / 2
             addChild(i)
         }
-        l.position.x = total / 2 - l.frame.width
+        l.position.x = total / 2 - width / 2
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) not used") }
