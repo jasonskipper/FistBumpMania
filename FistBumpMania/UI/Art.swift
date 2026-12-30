@@ -45,7 +45,7 @@ enum Art {
     }
 
     /// From the middle of the fist to just above its hat.
-    static func headroom(_ size: CGFloat, hat: Bool) -> CGFloat { size * (hat ? 130 : 108) / unitsPerFist }
+    static func headroom(_ size: CGFloat, hat: Bool) -> CGFloat { size * (hat ? 140 : 108) / unitsPerFist }
 
     // MARK: - Images
 
@@ -65,7 +65,7 @@ enum Art {
 
     /// Loads everything a game needs up front, so no image is read mid-punch.
     static func preload(skin: Skin) {
-        var all = Mood.allCases.map { playerFist(skin, $0) } + [frozenFist, image("foe_spike"), image("foe_icy"), image("boom")]
+        var all = Mood.allCases.map { playerFist(skin, $0) } + [frozenFist, image("foe_spike"), image("foe_icy"), image("boom"), image("glow")]
         for f in foes { all += FoeMood.allCases.map { foe(f, $0) } }
         SKTexture.preload(all) {}
     }

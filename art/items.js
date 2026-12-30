@@ -22,6 +22,7 @@ const I={
   mode_boss:path('M12 78 L6 26 L30 46 L50 12 L70 46 L94 26 L88 78 Q50 90 12 78Z','#ffc52e',7)+line('M20 66 Q50 76 80 66','#fff3b0',6)+circ(50,54,6,'#ff4458',4)+circ(6,24,5,'#ff4458',4)+circ(94,24,5,'#ff4458',4)+circ(50,10,5,'#4df0ff',4),
   mode_duel:`<clipPath id="half"><path d="M60 0 H100 V100 H40Z"/></clipPath>`+circ(50,50,42,'#2f7dff',7)+`<circle cx="50" cy="50" r="38.5" fill="#ff4458" clip-path="url(#half)"/>`+path('M58 10 L26 56 H46 L40 92 L76 42 H54Z','#ffd83d',7),
   mode_daily:rect(10,18,80,74,12,'#fff',7)+path('M10 44 V30 Q10 18 22 18 H78 Q90 18 90 30 V44Z','#ff4458',7)+line('M30 8 V26 M70 8 V26',INK,10)+path(starPath(50,68,5,18,8),'#ffc52e',5),
+  glow:`<radialGradient id="g"><stop offset=".35" stop-color="#ff2a2a"/><stop offset=".62" stop-color="#ff3b2a" stop-opacity=".7"/><stop offset="1" stop-color="#ff5a2a" stop-opacity="0"/></radialGradient><circle cx="50" cy="50" r="50" fill="url(#g)"/>`,
   boom:path(starPath(50,50,11,46,27,.2),'#fff',4)+path(starPath(50,50,11,36,21,.2),'#ffd83d',0)+path(starPath(50,50,11,22,12,.35),'#ff9a2b',0),
 };
 function rays(w,h,a,b,cx=w/2,cy=h/2,n=12){let g=`<rect width="${w}" height="${h}" fill="${a}"/>`;const R=w+h;for(let i=0;i<n;i++){const t=2*Math.PI*i/n+.13,u=t+Math.PI/n;g+=`<path d="M${cx} ${cy} L${cx+R*Math.cos(t)} ${cy+R*Math.sin(t)} L${cx+R*Math.cos(u)} ${cy+R*Math.sin(u)}Z" fill="${b}"/>`}return g}

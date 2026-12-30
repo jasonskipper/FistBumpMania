@@ -115,6 +115,26 @@ final class ScreenTests: StoreTestCase {
         XCTAssertEqual(Store.wallet.coins, 10, "wearing an owned skin is free")
     }
 
+    /// The outlined picture must sit exactly on the text, however the label is aligned.
+    func testOutlinedTextStaysOnItsLabel() throws {
+        for h in [SKLabelHorizontalAlignmentMode.left, .center, .right] {
+            for v in [SKLabelVerticalAlignmentMode.top, .center, .bottom] {
+                let l = SKLabelNode()
+                l.horizontalAlignmentMode = h
+                l.verticalAlignmentMode = v
+                l.position = CGPoint(x: 50, y: 80)
+                l.setScale(0.5)
+                l.setCentered("1250", size: 36, color: .white)
+                XCTAssertEqual(l.xScale, 0.5)
+                l.setScale(1)
+                let picture = try XCTUnwrap(l.children.first as? OutlinedText)
+                XCTAssertEqual(picture.position.x + 50, l.frame.midX, accuracy: 0.5)
+                XCTAssertEqual(picture.position.y + 80, l.frame.midY, accuracy: 0.5)
+                XCTAssertEqual(picture.size.width, l.frame.width, accuracy: 20)
+            }
+        }
+    }
+
     func testButtonsDoNotOverlap() {
         for size in Self.sizes {
             for scene in [MenuScene(size: size), SettingsScene(size: size), SkinsScene(size: size), BossSelectScene(size: size)] as [ScreenScene] {

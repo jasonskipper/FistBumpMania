@@ -47,7 +47,7 @@ final class WalletTests: StoreTestCase {
         names += Powerup.allCases.map { $0.icon }
         let orbs: [OrbKind] = [.heart, .star, .bomb]
         names += orbs.map { $0.icon }
-        names += ["boom", "coin", "gear", "palette", "lock", "heart_empty", "flame", "snowflake", "launch", "fist_frozen", "foe_spike", "foe_icy"]
+        names += ["boom", "glow", "coin", "gear", "palette", "lock", "heart_empty", "flame", "snowflake", "launch", "fist_frozen", "foe_spike", "foe_icy"]
         for s in Skin.allCases { names += Art.Mood.allCases.map { "fist_\(s.rawValue)_\($0.rawValue)" } }
         for f in Art.foes + Campaign.bosses.map({ $0.profile.art }) { names += Art.FoeMood.allCases.map { "foe_\(f)_\($0.rawValue)" } }
         for n in names { XCTAssertNotNil(UIImage(named: n), "missing image: \(n)") }

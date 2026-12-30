@@ -11,8 +11,35 @@ enum Haptics {
 
 let gameFont = "LilitaOne"
 
-/// The dark copy behind outlined text. Its own type, not a name, so it never gets in the way of taps.
-private final class OutlineLabel: SKLabelNode {}
+/// The visible picture of outlined text. Its own type, not a name, so it never gets in the way of taps.
+final class OutlinedText: SKSpriteNode {
+    fileprivate var key = ""
+
+    /// Draws the text with a thick, round-cornered outline. `SKLabelNode` can stroke text too,
+    /// but it leaves spikes on sharp letters and moves the stroked copy out of line.
+    fileprivate func draw(_ text: String, attributes: [NSAttributedString.Key: Any], color: UIColor, fontSize: CGFloat, maxWidth: CGFloat) {
+        let newKey = "\(text)|\(fontSize)|\(maxWidth)|\(color)"
+        guard newKey != key else { return }
+        key = newKey
+        var stroke = attributes, fill = attributes
+        stroke[.strokeColor] = Art.ink
+        stroke[.foregroundColor] = Art.ink
+        stroke[.strokeWidth] = -20
+        fill[.foregroundColor] = color
+        let options: NSStringDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
+        let limit = CGSize(width: maxWidth > 0 ? maxWidth : 10_000, height: 10_000)
+        let bounds = (text as NSString).boundingRect(with: limit, options: options, attributes: attributes, context: nil)
+        let pad = ceil(fontSize * 0.14)
+        let box = CGRect(x: pad, y: pad, width: ceil(bounds.width) + 1, height: ceil(bounds.height))
+        let image = UIGraphicsImageRenderer(size: CGSize(width: box.maxX + pad, height: box.maxY + pad)).image { ctx in
+            ctx.cgContext.setLineJoin(.round)
+            (text as NSString).draw(with: box, options: options, attributes: stroke, context: nil)
+            (text as NSString).draw(with: box, options: options, attributes: fill, context: nil)
+        }
+        texture = SKTexture(image: image)
+        size = image.size
+    }
+}
 
 extension SKLabelNode {
     /// Multi-line text with every line centered (plain `text` left-aligns the lines).
@@ -24,22 +51,20 @@ extension SKLabelNode {
             .font: UIFont(name: gameFont, size: size) ?? .boldSystemFont(ofSize: size),
             .paragraphStyle: style,
         ]
-        attributedText = NSAttributedString(string: text, attributes: base.merging([.foregroundColor: color]) { $1 })
+        let outlined = size >= 17 && !text.isEmpty
+        // Outlined text is a picture; the label itself is then invisible and only decides where it goes.
+        attributedText = NSAttributedString(string: text, attributes: base.merging([.foregroundColor: outlined ? .clear : color]) { $1 })
 
-        let old = children.lazy.compactMap { $0 as? OutlineLabel }.first
-        guard size >= 17, !text.isEmpty else { old?.removeFromParent(); return }
-        // A copy behind it, drawn with a wide stroke.
-        let back = old ?? OutlineLabel()
-        if old == nil {
-            back.zPosition = -0.1
-            addChild(back)
-        }
-        back.numberOfLines = numberOfLines
-        back.preferredMaxLayoutWidth = preferredMaxLayoutWidth
-        back.horizontalAlignmentMode = horizontalAlignmentMode
-        back.verticalAlignmentMode = verticalAlignmentMode
-        back.attributedText = NSAttributedString(string: text, attributes: base.merging(
-            [.foregroundColor: Art.ink, .strokeColor: Art.ink, .strokeWidth: -20]) { $1 })
+        let old = children.lazy.compactMap { $0 as? OutlinedText }.first
+        guard outlined else { old?.removeFromParent(); return }
+        let picture = old ?? OutlinedText()
+        if old == nil { addChild(picture) }
+        picture.draw(text, attributes: base, color: color, fontSize: size, maxWidth: preferredMaxLayoutWidth)
+        // The frame is measured at normal scale, because banners change text mid-animation.
+        let scale = (xScale, yScale)
+        setScale(1)
+        picture.position = CGPoint(x: frame.midX - position.x, y: frame.midY - position.y)
+        (xScale, yScale) = scale
     }
 }
 

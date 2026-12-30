@@ -35,6 +35,9 @@ final class GameScene: SKScene {
     var decoyFist = SKSpriteNode()
     let decoyTag = SKLabelNode()
     let decoyLine = SKShapeNode()
+    /// Red light behind the opponent while it winds up.
+    let botGlow = Art.icon("glow", size: 100)
+    let decoyGlow = Art.icon("glow", size: 100)
     /// Big picture on boss intros, tips and results.
     let showcase = SKSpriteNode()
     let feverGlow = SKShapeNode()
@@ -210,6 +213,12 @@ final class GameScene: SKScene {
         decoyLine.isHidden = true
         world.addChild(decoyLine)
 
+        for (glow, fist) in [(botGlow, botFist), (decoyGlow, decoyFist)] {
+            glow.zPosition = -0.5
+            glow.alpha = 0
+            fist?.addChild(glow)
+        }
+
         showcase.zPosition = 29
         showcase.isHidden = true
         world.addChild(showcase)
@@ -331,8 +340,8 @@ final class GameScene: SKScene {
             // Identical to the real fist in every way but where it is.
             decoyFist.position = CGPoint(x: sim.botX, y: sim.botY + decoyOffset - botJitter)
             decoyFist.size = botFist.size
-            decoyFist.color = botFist.color
-            decoyFist.colorBlendFactor = botFist.colorBlendFactor
+            decoyGlow.alpha = botGlow.alpha
+            decoyGlow.size = botGlow.size
             decoyTag.position = botTag.position
             decoyTag.fontColor = botTag.fontColor
         }
@@ -342,6 +351,7 @@ final class GameScene: SKScene {
         playerFist.size = Art.fistSize(fistSize * (powerups.isActive(.giant) ? 1.6 : 1))
         let bot = fistSize * profile.sizeScale
         botFist.size = Art.fistSize(bot)
+        botGlow.size = CGSize(width: bot * 2, height: bot * 2)
         botTag.position = CGPoint(x: 0, y: Art.headroom(bot, hat: hazard?.hasOwnFist != true))
     }
 
@@ -493,7 +503,7 @@ final class GameScene: SKScene {
 
         sizeFists()
         setFoeMood(angry ? .mad : .calm)
-        botFist.colorBlendFactor = 0
+        botGlow.alpha = 0
         // Bosses already have their name on screen.
         botTag.text = hazard?.tag ?? (boss == nil ? profile.name : "")
         if hazard == .wind { botTag.text = windDirection > 0 ? "WIND UP" : "WIND DOWN" }
@@ -697,11 +707,8 @@ final class GameScene: SKScene {
             let p = 1 - CGFloat(max(timer, 0) / windupTime)
             let eased = 1 - (1 - p) * (1 - p)
             sim.botX = sim.botRestX + sim.pullback * eased
-            if hazard?.hasOwnFist != true {
-                // Glows red. Spiked and icy fists keep their own color.
-                botFist.colorBlendFactor = 0.4 * p
-                botFist.color = UIColor(red: 1, green: 0.15, blue: 0.1, alpha: 1)
-            }
+            // Spiked and icy fists are a warning by themselves.
+            if hazard?.hasOwnFist != true { botGlow.alpha = p }
             botJitter = CGFloat.random(in: -3...3) * p
             guideLine.alpha = 0.4 + 0.5 * p
             if bossMove == .fadingGuide {
@@ -798,7 +805,7 @@ final class GameScene: SKScene {
             willFeint = false
             effects.popup("FEINT!", at: CGPoint(x: sim.botX - 10, y: sim.botY + fistSize * 0.9), color: .orange, size: 24, life: 0.6)
             guideLine.run(.fadeOut(withDuration: 0.2))
-            botFist.colorBlendFactor = 0
+            botGlow.alpha = 0
             timer = plan.feintWaits[windupIndex]
             windupIndex += 1
             setPhase(.waiting)
@@ -831,6 +838,6 @@ final class GameScene: SKScene {
 
     func retract(_ dt: Double) {
         sim.retract(CGFloat(dt))
-        botFist.colorBlendFactor = max(0, botFist.colorBlendFactor - CGFloat(dt) * 3)
+        botGlow.alpha = max(0, botGlow.alpha - CGFloat(dt) * 3)
     }
 }
