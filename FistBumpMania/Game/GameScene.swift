@@ -213,10 +213,10 @@ final class GameScene: SKScene {
         decoyLine.isHidden = true
         world.addChild(decoyLine)
 
-        for (glow, fist) in [(botGlow, botFist), (decoyGlow, decoyFist)] {
+        for (glow, fist) in [(botGlow, botFist), (decoyGlow, decoyFist)] as [(SKSpriteNode, SKSpriteNode)] {
             glow.zPosition = -0.5
             glow.alpha = 0
-            fist?.addChild(glow)
+            fist.addChild(glow)
         }
 
         showcase.zPosition = 29
