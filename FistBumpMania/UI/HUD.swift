@@ -105,24 +105,33 @@ final class HUD: SKNode {
         barBack.isHidden = m.bossName == nil
         barFill.isHidden = m.bossName == nil
         barFill.size = CGSize(width: max((barWidth - 6) * m.bossFraction, 0), height: 10)
-        duel.setCentered(m.duel.map { "YOU \($0.you) - \($0.bot) BOT" } ?? "", size: 30, color: .white)
+        var duelText = ""
+        if let d = m.duel { duelText = "YOU \(d.you) - \(d.bot) BOT" }
+        duel.setCentered(duelText, size: 30, color: .white)
     }
 
     /// Icons with the rounds they have left, centered in a row.
     private func refreshPowerups(_ m: HUDModel) {
-        var items = m.powerups.map { p, n in (p.icon, n.map { "\($0)" } ?? "") }
-        if m.feverLeft > 0 {
-            items.insert(("flame", "FEVER \(m.feverLeft)"), at: 0)
-        } else if m.feverMeter >= GameState.feverHits / 2 {
-            items.insert(("flame", "\(m.feverMeter)/\(GameState.feverHits)"), at: 0)
+        var items: [(icon: String, text: String)] = []
+        for (p, n) in m.powerups {
+            var text = ""
+            if let n { text = "\(n)" }
+            items.append((icon: p.icon, text: text))
         }
-        let key = items.map { $0.0 + $0.1 }.joined(separator: "|")
+        if m.feverLeft > 0 {
+            items.insert((icon: "flame", text: "FEVER \(m.feverLeft)"), at: 0)
+        } else if m.feverMeter >= GameState.feverHits / 2 {
+            items.insert((icon: "flame", text: "\(m.feverMeter)/\(GameState.feverHits)"), at: 0)
+        }
+        let key = items.map { $0.icon + $0.text }.joined(separator: "|")
         guard key != powerKey else { return }
         powerKey = key
         power.removeAllChildren()
-        let nodes = items.map { IconText($0.1, icon: $0.0, size: 22, color: .white) }
+        let nodes = items.map { IconText($0.text, icon: $0.icon, size: 22, color: .white) }
         let widths = nodes.map { $0.calculateAccumulatedFrame().width }
-        var x = -(widths.reduce(0, +) + 14 * CGFloat(max(nodes.count - 1, 0))) / 2
+        let gaps = 14 * CGFloat(max(nodes.count - 1, 0))
+        let total: CGFloat = widths.reduce(0, +) + gaps
+        var x: CGFloat = -total / 2
         for (n, w) in zip(nodes, widths) {
             n.position = CGPoint(x: x + w / 2, y: -12)
             power.addChild(n)
