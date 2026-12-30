@@ -35,4 +35,47 @@ enum Audio {
             ps[i].play()
         }
     }
+
+    // MARK: - Music
+
+    /// Rendering a track takes a moment, so it has its own queue and never delays an effect.
+    private static let musicQueue = DispatchQueue(label: "music", qos: .utility)
+    private static var musicPlayers: [MusicTrack: AVAudioPlayer] = [:]
+    private static var current: MusicTrack?
+    private static let musicVolume: Float = 0.35
+
+    /// Switches to a track. Does nothing if it is already playing.
+    static func music(_ track: MusicTrack) {
+        musicQueue.async {
+            current = track
+            musicPlayers.values.forEach { $0.rate = 1 }
+            updateMusic()
+        }
+    }
+
+    /// Call after the music setting changes, or when the app comes back to the front.
+    static func refreshMusic() {
+        musicQueue.async { updateMusic() }
+    }
+
+    /// Fever plays the music a little faster.
+    static func hurryMusic(_ on: Bool) {
+        musicQueue.async { musicPlayers.values.forEach { $0.rate = on ? 1.12 : 1 } }
+    }
+
+    private static func updateMusic() {
+        // Leave the player's own music or podcast alone.
+        let allowed = Store.musicOn && !AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint
+        for (t, p) in musicPlayers where p.isPlaying && (!allowed || t != current) { p.pause() }
+        guard allowed, let track = current else { return }
+        if musicPlayers[track] == nil {
+            let p = try? AVAudioPlayer(data: MusicSynth.wav(for: track))
+            p?.numberOfLoops = -1
+            p?.enableRate = true
+            p?.volume = musicVolume
+            musicPlayers[track] = p
+        }
+        guard let p = musicPlayers[track], !p.isPlaying else { return }
+        p.play()
+    }
 }

@@ -3,6 +3,8 @@ import SpriteKit
 
 @main
 struct FistBumpManiaApp: App {
+    @Environment(\.scenePhase) private var scenePhase
+
     init() { Audio.prepare() }
 
     var body: some Scene {
@@ -10,6 +12,9 @@ struct FistBumpManiaApp: App {
             GameView()
                 .ignoresSafeArea()
                 .statusBarHidden()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Audio.refreshMusic() }   // iOS pauses it in the background
         }
     }
 }

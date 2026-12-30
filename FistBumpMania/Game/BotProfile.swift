@@ -42,4 +42,11 @@ struct BotProfile {
 
     /// The opponents used outside boss fights.
     static let all: [BotProfile] = [.rookie, .trickster, .speedster, .bruiser, .ninja]
+
+    /// The same opponent with only part of its personality (1 = all of it).
+    func softened(to k: Double) -> BotProfile {
+        BotProfile(name: name, speedScale: 1 + (speedScale - 1) * CGFloat(k), windupScale: 1 + (windupScale - 1) * k,
+                   windupJitter: windupJitter * k, feintChance: feintChance * k,
+                   sizeScale: sizeScale, bobScale: bobScale, tint: tint)
+    }
 }

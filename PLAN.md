@@ -67,7 +67,7 @@ their fist vertically, then **taps** to commit the punch.
   - *Boss Bumps* — a campaign of opponents, each with a health bar.
   - *Duel* — best-of-5 vs. a bot.
   - *Daily Challenge* — fixed seed per day, shared leaderboard.
-  - *Online 1v1* — Game Center real-time match (Milestone 8).
+  - *Online 1v1* — Game Center real-time match (after launch).
 - **Meta:** unlockable fist skins (robot, flaming, golden, cartoon), coins to buy them, stats screen.
 
 ---
@@ -113,7 +113,7 @@ Split `GameScene.swift` (~500 lines) into:
 - `Haptics`, `Audio`, `Store` (persistence)
 Add a unit-test target for `Grading` and difficulty curves.
 
-### Online (Milestone 8)
+### Online (after launch)
 Use **Game Center** (GameKit): leaderboards, achievements, and real-time
 1v1 matches. No custom server. For the match, both devices exchange tap
 timestamps (synced to a shared clock estimate) and each computes the same
@@ -218,30 +218,42 @@ Goal: new things to master, bigger moments, and reasons to come back. Two PRs.
 - [x] Step 3: hazards: ice glove (sluggish next round), decoy (two fists, one real), wind
 - [x] Step 4: Fever: a 10-hit combo gives a few rounds of double points and bigger impacts
 
-**PR 2: reasons to come back**
-- [ ] Step 5: about 15 achievements that pay coins, and a stats screen
-- [ ] Step 6: daily streak bonus and a shareable daily result
-- [ ] Step 7: music loop generated in code, with its own setting
+Achievements, streaks and music moved to the milestones below.
 
 Rules: one new idea at a time, with a one-line tip the first time; every move gives a visible or
 audible warning; the Daily Challenge stays the same for everyone.
 
-### M7 — Art
-- [ ] Pick a style (cartoon, pixel, flat), then fists, background, orbs, app icon, launch screen
+### M7 — Feel and first minute
+Goal: a new player understands the game and wants another go within a minute.
+- [x] Music generated in code: menu, game and boss tracks, with its own setting
+- [x] Playable tutorial before the first game (skippable, replayable from Settings)
+- [x] Smoother difficulty: no hard cap, and each new opponent starts a little easier
+- [ ] Tune difficulty after people have played it
 
-### M8 — Game Center and online
+### M8 — Art
+Our own art is required before launch: Apple has rejected apps that use its emoji as artwork.
+- [ ] Mock up a few styles and pick one
+- [ ] Fists and skins, a look for each boss, orbs, backgrounds
+- [ ] App icon and launch screen
+
+### M9 — Reasons to come back
+- [ ] About 15 achievements that pay coins, and a stats screen
+- [ ] Daily streak bonus and a shareable daily result
+
+### M10 — Game Center
+- [ ] Apple Developer Program enrollment ($99/yr); also unlocks TestFlight, so it can come earlier
 - [ ] Sign-in, leaderboards (high score, daily), achievements
-- [ ] Real-time 1v1 matches with bot fallback
-- [ ] Network timing sync and result reconciliation
 
-### M9 — App Store
-- [ ] Apple Developer Program enrollment ($99/yr)
-- [ ] Bundle ID, signing, capabilities in Xcode
-- [ ] Physical-device testing (performance, haptics, notch/Dynamic Island, small screens like iPhone SE)
-- [ ] Privacy policy page + App Privacy answers (we collect nothing unless Game Center/analytics added)
-- [ ] Screenshots (6.7" and 6.5" required), description, keywords, age rating
-- [ ] TestFlight beta with friends
+### M11 — Launch
+- [ ] App Store name check, bundle ID, signing, capabilities
+- [ ] TestFlight beta with friends; tune from feedback
+- [ ] Physical-device testing (performance, haptics, small screens)
+- [ ] Privacy policy page and App Privacy answers
+- [ ] Screenshots, description, keywords, age rating
 - [ ] Submit for review; handle feedback
+
+### After launch
+- [ ] Real-time 1v1 matches with bot fallback, network timing sync
 
 ---
 
@@ -254,8 +266,8 @@ audible warning; the Daily Challenge stays the same for everyone.
 
 ## 5. Open Questions
 - Drag anywhere vs. thumb zone for vertical aiming?
-- Monetization: paid, free with ads, or free with cosmetic-only IAP? (Decide before M9; affects design of coins/skins.)
-- Sound/music: effects will be generated in code (M5); music undecided.
+- Monetization: paid, free with ads, or free with cosmetic-only IAP? (Decide before M11; affects design of coins/skins.)
+- Sound/music: effects will be generated in code (M5); music too (M7).
 - Final art style: cartoon, pixel, or flat/vector?
 - App Store name availability for "Fist Bump Mania".
 
@@ -270,4 +282,5 @@ audible warning; the Daily Challenge stays the same for everyone.
 - **Code layout:** `Game/` (pure logic + scene), `UI/` (HUD, effects, menu, art). Unit tests in `FistBumpManiaTests/` cover grading, state, powerups, RNG.
 - **Debug autopilot:** debug builds accept `-autoplay` and `-mode <endless|boss|duel|daily>` launch args for simulator soak testing (compiled out of release builds).
 - **M5:** `RoundPlan` (a round's randomness), `SoundSynth`/`Audio`, `Skins` (skins + wallet), `ScreenScene` (base for menu, settings, shop).
-- Known gaps: no music, placeholder emoji art, GameScene is still large (~700 lines) and could be split further.
+- **M7:** `MusicSynth` (tracks written as text patterns), `Lesson` + `GameScene+Tutorial`, `Difficulty` (speed and wind-up curves).
+- Known gaps: placeholder emoji art, GameScene is still large (~700 lines) and could be split further.

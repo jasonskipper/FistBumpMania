@@ -47,6 +47,18 @@ final class ScreenTests: StoreTestCase {
         }
     }
 
+    func testOnlyTheFirstGameStartsWithTheTutorial() {
+        let menu = MenuScene(size: Self.sizes[0])
+        var shown: SKScene?
+        menu.navigate = { shown = $0 }
+        menu.rebuild()
+        tap("mode_duel", in: menu)
+        XCTAssertEqual((shown as? GameScene)?.teaching, true)
+        Store.tutorialDone = true
+        tap("mode_duel", in: menu)
+        XCTAssertEqual((shown as? GameScene)?.teaching, false)
+    }
+
     func testBossSelectOpensOnlyReachedBosses() {
         for size in Self.sizes {
             Store.bossReached = 2
@@ -74,12 +86,15 @@ final class ScreenTests: StoreTestCase {
         XCTAssertTrue(Store.soundOn)
         XCTAssertTrue(Store.hapticsOn)
         XCTAssertFalse(Store.reduceEffects)
-        tap("sound", in: s); tap("haptics", in: s); tap("calm", in: s)
+        tap("sound", in: s); tap("music", in: s); tap("haptics", in: s); tap("calm", in: s)
         XCTAssertFalse(Store.soundOn)
+        XCTAssertFalse(Store.musicOn)
         XCTAssertFalse(Store.hapticsOn)
         XCTAssertTrue(Store.reduceEffects)
         tap("sound", in: s)
         XCTAssertTrue(Store.soundOn)
+        tap("howto", in: s)
+        XCTAssertEqual((shown as? GameScene)?.teaching, true)
         tap("back", in: s)
         XCTAssertTrue(shown is MenuScene)
     }

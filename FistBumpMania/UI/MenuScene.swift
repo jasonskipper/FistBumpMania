@@ -10,6 +10,8 @@ final class MenuScene: ScreenScene {
         // Test hooks: `-mode boss` jumps straight into a mode, `-screen settings` into a screen,
         // `-boss 3` into a boss fight, `-skin golden` puts on a skin (and resets coins).
         let value = GameScene.launchValue
+        // `-tutorial` with a mode starts with the tutorial.
+        let teach = ProcessInfo.processInfo.arguments.contains("-tutorial")
         guard !MenuScene.usedLaunchArguments else { return }
         MenuScene.usedLaunchArguments = true
         if let skin = value("-skin").flatMap(Skin.init(rawValue:)) {
@@ -25,7 +27,7 @@ final class MenuScene: ScreenScene {
                 self.navigate(GameScene(size: self.size, mode: .boss, startBoss: n - 1))
             }]))
         } else if let m = value("-mode").flatMap(GameMode.init(rawValue:)) {
-            run(.sequence([.wait(forDuration: 0.3), .run { [weak self] in self?.start(m) }]))
+            run(.sequence([.wait(forDuration: 0.3), .run { [weak self] in self?.start(m, teaching: teach) }]))
         } else if let s = value("-screen") {
             run(.sequence([.wait(forDuration: 0.3), .run { [weak self] in self?.tapped(s) }]))
         }
@@ -111,13 +113,13 @@ final class MenuScene: ScreenScene {
             Audio.play(.tap)
             navigate(BossSelectScene(size: size))
         } else if name.hasPrefix("mode_"), let m = GameMode(rawValue: String(name.dropFirst(5))) {
-            start(m)
+            start(m, teaching: !Store.tutorialDone)   // first game ever: learn, then play
         }
     }
 
-    private func start(_ mode: GameMode) {
+    private func start(_ mode: GameMode, teaching: Bool) {
         Haptics.medium()
         Audio.play(.tap)
-        navigate(GameScene(size: size, mode: mode))
+        navigate(GameScene(size: size, mode: mode, teaching: teaching))
     }
 }
