@@ -1,15 +1,18 @@
 # Art guide
 
-The game runs with placeholder art (emoji + gradient). To use real art, drop PNGs
-into `FistBumpMania/Assets.xcassets` as **Image Sets** with EXACTLY these names:
+All art is original and drawn by code, so there is nothing to license and any piece can be changed.
 
-| Name           | What                                   | Size (px)         |
-|----------------|----------------------------------------|-------------------|
-| `fist_player`  | Your fist, pointing RIGHT, transparent | ~400x400 (@3x ok) |
-| `fist_bot`     | Enemy fist, pointing LEFT, transparent | ~400x400          |
-| `background`   | Full-screen background                 | 1290x2796         |
+| File | What it draws |
+|---|---|
+| `art/cast.js` | The player, skins, bosses, and the spiked, icy and frozen fists, with their expressions |
+| `art/items.js` | Orbs, hearts, icons, the impact burst, the app icon and the launch image |
+| `art/export.js` | Writes everything into `FistBumpMania/Assets.xcassets` |
+| `art/sheet.js` | Makes `art/cast.png`, one picture of the whole cast |
 
-Tips: PNG with transparent background, fist centered. Free sources: kenney.nl,
-opengameart.org, game-icons.net, itch.io (check each license — CC0 is safest
-for App Store). Keep a note of credits for anything requiring attribution.
-Future names (powerups, hazards, skins) will be added here as we build them.
+To change something, edit the drawing and run `node art/export.js` (needs [Playwright](https://playwright.dev)).
+A fist must keep its knuckles at the same spot: the game lines them up with where a punch lands.
+
+Backgrounds, boxes and outlined text are drawn in Swift: see `UI/Art.swift` and `UI/Effects.swift`.
+
+The font is [Lilita One](https://fonts.google.com/specimen/Lilita+One), under the SIL Open Font License.
+Its license ships with the app in `FistBumpMania/Fonts/`.

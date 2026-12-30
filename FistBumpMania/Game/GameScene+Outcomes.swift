@@ -31,9 +31,13 @@ extension GameScene {
                                 alignScale: powerups.isActive(.giant) ? 1.35 : 1)
         let grade = grades.overall
 
+        if grade >= .great {
+            setMood(.win)
+            setFoeMood(.hurt)
+        }
         let oldMultiplier = state.multiplier
         let result = state.applyBump(grade, bonus: powerups.isActive(.double) ? 2 : 1)
-        if result.healed { effects.popup("+❤️", at: CGPoint(x: size.width - 60, y: size.height - 110), color: .red) }
+        if result.healed { effects.popup("+1", icon: "heart", at: CGPoint(x: size.width - 60, y: size.height - 110), color: .red) }
 
         var notes: [String] = []
         if grades.timing <= .good { notes.append(sim.timingError > 0 ? "early" : "late") }
@@ -60,12 +64,12 @@ extension GameScene {
         }
         if hazard == .ice {
             let shattered = grade == .perfect
-            effects.popup(shattered ? "ICE SHATTERED!" : "❄️ FROZEN!",
+            effects.popup(shattered ? "ICE SHATTERED!" : "FROZEN!", icon: "snowflake",
                           at: CGPoint(x: size.width / 2, y: messageY(contact.y, line: 2)), color: .cyan, size: 28, life: 1)
             freezeNext = !shattered
             Audio.play(.freeze)
         } else if state.multiplier > oldMultiplier {
-            effects.popup("🔥 COMBO x\(state.multiplier)!", at: CGPoint(x: size.width / 2, y: messageY(contact.y, line: 2)),
+            effects.popup("COMBO x\(state.multiplier)!", icon: "flame", at: CGPoint(x: size.width / 2, y: messageY(contact.y, line: 2)),
                           color: Grade.perfect.color, size: 28, life: 1)
             Audio.play(.comboUp)
         }
@@ -75,7 +79,7 @@ extension GameScene {
             let wasAngry = angry
             bossHP = max(0, bossHP - dmg)
             if angry && !wasAngry {
-                effects.popup("😡 ANGRY!", at: CGPoint(x: size.width / 2, y: size.height * 0.2), color: .red, size: 34, life: 1)
+                effects.popup("ANGRY!", at: CGPoint(x: size.width / 2, y: size.height * 0.2), color: .red, size: 34, life: 1)
             }
             secondPunchNext = bossMove == .secondPunch && bossHP > 0
             if dmg > 0 {
@@ -113,7 +117,7 @@ extension GameScene {
     }
 
     func resolveMissed() {
-        let msg = sim.playerY > sim.botY ? "MISSED — TOO HIGH!" : "MISSED — TOO LOW!"
+        let msg = sim.playerY > sim.botY ? "TOO HIGH!" : "TOO LOW!"
         effects.popup(msg, at: CGPoint(x: size.width / 2, y: messageY(max(sim.playerY, sim.botY))), color: .orange, size: 28)
         damage(nil, color: .orange, at: CGPoint(x: size.width / 2, y: (sim.playerY + sim.botY) / 2))
         botWinsRound()
@@ -121,6 +125,7 @@ extension GameScene {
     }
 
     func resolveDodge() {
+        setMood(.win)
         state.applyDodge(bonus: powerups.isActive(.double) ? 2 : 1)
         effects.popup("DODGED!", at: CGPoint(x: size.width / 2, y: messageY(sim.playerY)), color: Grade.great.color, size: 42)
         effects.sparks(at: CGPoint(x: sim.playerRestX + fistSize, y: sim.playerY), color: Grade.great.color)
@@ -138,6 +143,7 @@ extension GameScene {
             Haptics.medium()
         } else {
             state.applyDamage()
+            setMood(.hurt)
             Haptics.error()
             Audio.play(.hurt)
         }
@@ -155,7 +161,7 @@ extension GameScene {
         roundsPlayed += 1
         var delay = delay
         if lesson == nil, state.endRound() {
-            effects.popup("🔥 FEVER! 🔥", at: CGPoint(x: size.width / 2, y: size.height * 0.2), color: .orange, size: 42, life: 1.4)
+            effects.popup("FEVER!", icon: "flame", at: CGPoint(x: size.width / 2, y: size.height * 0.2), color: .orange, size: 42, life: 1.4)
             Audio.play(.fever)
             Haptics.heavy()
             delay += 0.4
@@ -221,11 +227,13 @@ extension GameScene {
         // Results get the middle of the screen to themselves.
         playerFist.isHidden = true
         botFist.isHidden = true
+        showcase.texture = Art.playerFist(Store.wallet.selected, won || newBest ? .win : .hurt)
+        showcase.isHidden = false
         bannerLabel.position.y = size.height * 0.62
         subLabel.position.y = size.height * 0.62 - 45
         bannerLabel.setCentered(title, size: 44, color: color)
         bannerLabel.alpha = 1
-        let summary = "Score: \(state.score)\nBest: \(Store.best(mode))" + (newBest ? "\nNEW BEST!" : "") + (coins > 0 ? "\n🪙 +\(coins)" : "")
+        let summary = "Score: \(state.score)\nBest: \(Store.best(mode))" + (newBest ? "\nNEW BEST!" : "") + (coins > 0 ? "\n+\(coins) coin\(coins == 1 ? "" : "s")" : "")
         subLabel.setCentered(summary, size: 19, color: UIColor(white: 1, alpha: 0.85))
         subLabel.alpha = 1
         hintLabel.text = "TAP TO TRY AGAIN"
@@ -258,7 +266,7 @@ extension GameScene {
         m.feverMeter = state.feverMeter
         showFeverGlow(state.inFever && phase != .gameOver)
         if let b = boss {
-            m.bossName = (angry ? "😡 " : "") + "BOSS \(bossIndex + 1): \(b.name)"
+            m.bossName = "BOSS \(bossIndex + 1): \(b.name)"
             m.bossFraction = CGFloat(bossHP) / CGFloat(b.hp)
         }
         if mode == .duel { m.duel = (duelYou, duelBot) }

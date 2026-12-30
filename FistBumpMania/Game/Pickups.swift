@@ -4,15 +4,8 @@ import UIKit
 enum Powerup: CaseIterable, Hashable {
     case giant, focus, magnet, shield, double
 
-    var emoji: String {
-        switch self {
-        case .giant: return "🍄"
-        case .focus: return "🎯"
-        case .magnet: return "🧲"
-        case .shield: return "🛡️"
-        case .double: return "💎"
-        }
-    }
+    /// Image name.
+    var icon: String { "\(self)" }
     var title: String {
         switch self {
         case .giant: return "GIANT FIST!"
@@ -35,12 +28,13 @@ enum Powerup: CaseIterable, Hashable {
 enum OrbKind: Equatable {
     case heart, star, power(Powerup), bomb
 
-    var emoji: String {
+    /// Image name.
+    var icon: String {
         switch self {
-        case .heart: return "❤️"
-        case .star: return "⭐️"
-        case .bomb: return "💣"
-        case .power(let p): return p.emoji
+        case .heart: return "heart"
+        case .star: return "star"
+        case .bomb: return "bomb"
+        case .power(let p): return p.icon
         }
     }
 
@@ -104,10 +98,7 @@ final class OrbNode: SKNode {
         glow.strokeColor = (kind == .bomb ? UIColor.red : UIColor.white).withAlphaComponent(0.5)
         glow.lineWidth = 2
         addChild(glow)
-        let label = SKLabelNode(text: kind.emoji)
-        label.fontSize = radius * 1.4
-        label.verticalAlignmentMode = .center
-        addChild(label)
+        addChild(Art.icon(kind.icon, size: radius * 1.7))
         zPosition = 4
         run(.repeatForever(.sequence([.scale(to: 1.12, duration: 0.5), .scale(to: 0.95, duration: 0.5)])))
     }

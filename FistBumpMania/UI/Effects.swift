@@ -9,19 +9,87 @@ enum Haptics {
     static func success() { if Store.hapticsOn { UINotificationFeedbackGenerator().notificationOccurred(.success) } }
 }
 
-let gameFont = "AvenirNext-Heavy"
+let gameFont = "LilitaOne"
+
+/// The visible picture of outlined text. Its own type, not a name, so it never gets in the way of taps.
+final class OutlinedText: SKSpriteNode {
+    fileprivate var key = ""
+
+    /// Draws the text with a thick, round-cornered outline. `SKLabelNode` can stroke text too,
+    /// but it leaves spikes on sharp letters and moves the stroked copy out of line.
+    fileprivate func draw(_ text: String, attributes: [NSAttributedString.Key: Any], color: UIColor, fontSize: CGFloat, maxWidth: CGFloat) {
+        let newKey = "\(text)|\(fontSize)|\(maxWidth)|\(color)"
+        guard newKey != key else { return }
+        key = newKey
+        var stroke = attributes, fill = attributes
+        stroke[.strokeColor] = Art.ink
+        stroke[.foregroundColor] = Art.ink
+        stroke[.strokeWidth] = -20
+        fill[.foregroundColor] = color
+        let options: NSStringDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
+        let limit = CGSize(width: maxWidth > 0 ? maxWidth : 10_000, height: 10_000)
+        let bounds = (text as NSString).boundingRect(with: limit, options: options, attributes: attributes, context: nil)
+        let pad = ceil(fontSize * 0.14)
+        let box = CGRect(x: pad, y: pad, width: ceil(bounds.width) + 1, height: ceil(bounds.height))
+        let image = UIGraphicsImageRenderer(size: CGSize(width: box.maxX + pad, height: box.maxY + pad)).image { ctx in
+            ctx.cgContext.setLineJoin(.round)
+            (text as NSString).draw(with: box, options: options, attributes: stroke, context: nil)
+            (text as NSString).draw(with: box, options: options, attributes: fill, context: nil)
+        }
+        texture = SKTexture(image: image)
+        size = image.size
+    }
+}
 
 extension SKLabelNode {
     /// Multi-line text with every line centered (plain `text` left-aligns the lines).
+    /// Anything but small print gets a thick outline, so it reads on any background.
     func setCentered(_ text: String, size: CGFloat, color: UIColor) {
         let style = NSMutableParagraphStyle()
         style.alignment = .center
-        attributedText = NSAttributedString(string: text, attributes: [
+        let base: [NSAttributedString.Key: Any] = [
             .font: UIFont(name: gameFont, size: size) ?? .boldSystemFont(ofSize: size),
-            .foregroundColor: color,
             .paragraphStyle: style,
-        ])
+        ]
+        let outlined = size >= 17 && !text.isEmpty
+        // Outlined text is a picture; the label itself is then invisible and only decides where it goes.
+        attributedText = NSAttributedString(string: text, attributes: base.merging([.foregroundColor: outlined ? .clear : color]) { $1 })
+
+        let old = children.lazy.compactMap { $0 as? OutlinedText }.first
+        guard outlined else { old?.removeFromParent(); return }
+        let picture = old ?? OutlinedText()
+        if old == nil { addChild(picture) }
+        picture.draw(text, attributes: base, color: color, fontSize: size, maxWidth: preferredMaxLayoutWidth)
+        // The frame is measured at normal scale, because banners change text mid-animation.
+        let scale = (xScale, yScale)
+        setScale(1)
+        picture.position = CGPoint(x: frame.midX - position.x, y: frame.midY - position.y)
+        (xScale, yScale) = scale
     }
+}
+
+/// An icon followed by text, centered as a pair.
+final class IconText: SKNode {
+    init(_ text: String, icon: String?, size: CGFloat, color: UIColor) {
+        super.init()
+        let l = SKLabelNode()
+        l.verticalAlignmentMode = .center
+        l.setCentered(text, size: size, color: color)
+        addChild(l)
+        // Measured from the text itself: a label's frame also depends on its alignment.
+        let font = UIFont(name: gameFont, size: size) ?? .boldSystemFont(ofSize: size)
+        let width = ceil((text as NSString).size(withAttributes: [.font: font]).width)
+        let gap = text.isEmpty ? 0 : size * 0.2, side = icon == nil ? 0 : size * 1.15
+        let total = side + (icon == nil ? 0 : gap) + width
+        if let icon {
+            let i = Art.icon(icon, size: side)
+            i.position.x = -total / 2 + side / 2
+            addChild(i)
+        }
+        l.position.x = total / 2 - width / 2
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) not used") }
 }
 
 /// Visual effects drawn into the game world: popups, sparks, flashes, screen shake.
@@ -37,12 +105,9 @@ final class Effects {
         self.world = world
     }
 
-    func popup(_ text: String, at p: CGPoint, color: UIColor, size: CGFloat = 24, life: TimeInterval = 0.8) {
-        let l = SKLabelNode(text: text)
-        l.fontName = gameFont
-        l.fontSize = size
-        l.fontColor = color
-        l.position = p
+    func popup(_ text: String, icon: String? = nil, at p: CGPoint, color: UIColor, size: CGFloat = 24, life: TimeInterval = 0.8) {
+        let l = IconText(text, icon: icon, size: size, color: color)
+        l.position = CGPoint(x: p.x, y: p.y + size * 0.35)
         l.zPosition = 40
         world.addChild(l)
         l.run(.sequence([
@@ -53,11 +118,10 @@ final class Effects {
     }
 
     func boom(at p: CGPoint, size: CGFloat) {
-        let b = SKLabelNode(text: "💥")
-        b.fontSize = size
-        b.verticalAlignmentMode = .center
+        let b = Art.icon("boom", size: size * 2)
         b.position = p
-        b.zPosition = 10
+        b.zRotation = .random(in: -0.4...0.4)
+        b.zPosition = 4.5   // behind the fists, so their faces show
         b.setScale(0.3)
         world.addChild(b)
         b.run(.sequence([
@@ -107,7 +171,7 @@ final class Effects {
         ring.strokeColor = color
         ring.lineWidth = 7
         ring.position = p
-        ring.zPosition = 8
+        ring.zPosition = 4.4
         ring.setScale(0.2)
         world.addChild(ring)
         ring.run(.sequence([

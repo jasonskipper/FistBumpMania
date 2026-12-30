@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "foe_champ_hurt.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

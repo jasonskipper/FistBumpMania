@@ -19,16 +19,18 @@ enum GameMode: String, CaseIterable {
         case .daily: return "Same run for everyone, today only"
         }
     }
-    var emoji: String {
+    /// Image name.
+    var icon: String { "mode_\(rawValue)" }
+    var theme: Art.Theme {
         switch self {
-        case .endless: return "♾️"
-        case .boss: return "👑"
-        case .duel: return "⚔️"
-        case .daily: return "📅"
+        case .endless: return .purple
+        case .boss: return .boss
+        case .duel: return .duel
+        case .daily: return .daily
         }
     }
     var intro: String {
-        let base = "Drag to line up with the red guide.\nRelease to punch — right as it launches!"
+        let base = "Drag to line up with the red guide.\nRelease to punch, right as it launches!"
         switch self {
         case .endless: return base
         case .boss: return base + "\nPERFECT hits hurt bosses most."
