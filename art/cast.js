@@ -56,6 +56,9 @@ const spark=(x,y,r,c='#fff')=>`<path d="${starPath(x,y,4,r,r*.28)}" fill="${c}"/
 const cuffStripe=(c1,c2)=>rect(2,36,38,92,13,c1)+`<path d="M5 60 H37 M5 104 H37" stroke="${c2}" stroke-width="9"/>`+rect(2,36,38,92,13,'none');
 const moods={calm:['calm','calm','smile'],punch:['mean','mean','grit'],win:['happy','calm','grin'],hurt:['hurt','worry','ouch']};
 const m=(mood,o)=>face(...moods[mood],o);
+const vein=`<g transform="translate(150 -2)">`+['M-4 -16 q1 11 -12 12','M4 -16 q-1 11 12 12','M-4 14 q1 -11 -12 -12','M4 14 q-1 -11 12 -12'].map(d=>line(d,INK,11)).join('')+['M-4 -16 q1 11 -12 12','M4 -16 q-1 11 12 12','M-4 14 q1 -11 -12 -12','M4 14 q-1 -11 12 -12'].map(d=>line(d,'#ff4458',5.5)).join('')+`</g>`;
+const mad=mood=>mood==='mad'?vein:'';
+const pick=(mood,calm,angry,hurt=face('hurt','worry','ouch'))=>mood==='hurt'?hurt:mood==='mad'?angry:calm;
 
 const C={
   classic:(mood='calm')=>fist({main:'#ffc53d',light:'#fff0b8',dark:'#ee8f24',cuff:'#2f7dff'},{face:m(mood)+(mood==='win'?blush('#ff7a5c'):'')}),
@@ -82,47 +85,64 @@ const C={
     cuff:path('M2 48 Q2 36 14 36 H40 V128 H14 Q2 128 2 116Z','#3a1a4a')+path('M8 122 q-2 -26 10 -40 q0 12 8 14 q0 -16 10 -24 v50Z','#ffc53d',0),
     face:m(mood)}),
   // Bosses
-  roy:()=>fist({main:'#a5dc5a',light:'#ecffc2',dark:'#5fa23a'},{
+  roy:(mood='calm')=>fist({main:'#a5dc5a',light:'#ecffc2',dark:'#5fa23a'},{
     back:'',cuff:cuffStripe('#ffffff','#ff5a5a'),
-    face:face('big','worry','nervous')+[[63,72],[69,77],[118,73],[124,68]].map(([x,y])=>circ(x,y,2.3,'#5fa23a')).join('')
+    face:pick(mood,face('big','worry','nervous'),face('mean','mean','grit'))+[[63,72],[69,77],[118,73],[124,68]].map(([x,y])=>circ(x,y,2.3,'#5fa23a')).join('')
       +path('M131 22 q9 13 0 18 q-9 -5 0 -18Z','#bfefff',3.5),
-    front:path('M58 26 Q62 -22 104 -20 Q138 -18 140 20 Q98 8 58 26Z','#ff5a5a')+path('M122 6 Q160 -4 182 12 Q184 22 172 21 Q146 14 122 21Z','#d93a4a')+line('M100 -19 Q92 -4 96 13',INK,4)+circ(103,-21,6,'#ffe3e3',4)}),
-  tina:()=>fist({main:'#ff6fb5',light:'#ffd6ea',dark:'#c23a8c'},{
+    front:path('M58 26 Q62 -22 104 -20 Q138 -18 140 20 Q98 8 58 26Z','#ff5a5a')+path('M122 6 Q160 -4 182 12 Q184 22 172 21 Q146 14 122 21Z','#d93a4a')+line('M100 -19 Q92 -4 96 13',INK,4)+circ(103,-21,6,'#ffe3e3',4)+mad(mood)}),
+  tina:(mood='calm')=>fist({main:'#ff6fb5',light:'#ffd6ea',dark:'#c23a8c'},{
     cuff:path('M40 34 L4 28 L14 50 L-6 62 L12 80 L-6 100 L14 112 L4 134 L40 130Z','#7b3ff2')+circ(3,28,6,'#ffd84a',4)+circ(-7,62,6,'#ffd84a',4)+circ(-7,101,6,'#ffd84a',4)+circ(3,135,6,'#ffd84a',4)+rect(30,33,14,98,7,'#ffd84a',5),
-    face:face('sly','sly','smirk',{lid:'#a43be0'})+line('M65 50 l-8 -5 M66 57 l-9 0 M122 50 l7 -5',INK,4),
+    face:pick(mood,face('sly','sly','smirk',{lid:'#a43be0'}),face('mean','mean','teeth'))+line('M65 50 l-8 -5 M66 57 l-9 0 M122 50 l7 -5',INK,4),
     front:path('M60 24 Q36 6 30 -28 Q62 -30 84 6 Q90 -30 118 -48 Q124 -18 116 6 Q140 -22 170 -10 Q162 14 140 24 Q100 10 60 24Z','#7b3ff2')+path('M84 6 Q90 -30 118 -48 Q124 -18 116 6 L112 16 Q98 12 86 16Z','#2ed6c0')
-      +circ(29,-30,8,'#ffd84a',5)+circ(119,-50,8,'#ffd84a',5)+circ(172,-11,8,'#ffd84a',5)}),
-  sam:()=>fist({main:'#2fd3c5',light:'#d2fff8',dark:'#11889b'},{
+      +circ(29,-30,8,'#ffd84a',5)+circ(119,-50,8,'#ffd84a',5)+circ(172,-11,8,'#ffd84a',5)+mad(mood)}),
+  sam:(mood='calm')=>fist({main:'#2fd3c5',light:'#d2fff8',dark:'#11889b'},{
     back:line('M-24 60 H-2 M-28 84 H-4 M-20 108 H-2','#ffffff',7),
     pattern:path('M46 96 L96 86 L88 102 L160 96 V112 L78 120 L88 106 L46 112Z','#ffe14a',0),
     cuff:rect(2,36,38,92,13,'#ffe14a')+path('M26 48 L10 84 H20 L14 116 L34 76 H22 L30 48Z',INK,0),
     face:line('M52 52 H136',INK,20)+line('M54 52 H134','#ff5a3c',11)+rect(61,34,33,37,15,'#dff6ff',6)+rect(95,34,33,37,15,'#dff6ff',6)
-      +circ(81,54,6.5,'#1a1230')+circ(114,54,6.5,'#1a1230')+line('M68 45 l8 -5 M102 45 l8 -5','#fff',5)+line('M63 30 L90 36 M126 30 L99 36',INK,7)+path('M80 78 q17 4 32 -2 q-4 14 -17 14 t-15 -12Z','#fff',4),
-    front:path('M70 18 L52 -8 L84 2 L78 -26 L108 2 L118 -18 L128 16 Q98 8 70 18Z','#11889b')}),
-  bruno:()=>fist({main:'#ef4b4b',light:'#ffb3a3',dark:'#a8203f'},{
+      +(mood==='hurt'?line('M73 47 l14 14 m0 -14 l-14 14 M106 47 l14 14 m0 -14 l-14 14',INK,5):circ(81,54,mood==='mad'?4.5:6.5,'#1a1230')+circ(114,54,mood==='mad'?4.5:6.5,'#1a1230'))+line('M68 45 l8 -5 M102 45 l8 -5','#fff',5)+line('M63 30 L90 36 M126 30 L99 36',INK,7)+(mood==='hurt'?mouths.ouch:mood==='mad'?mouths.grit:path('M80 78 q17 4 32 -2 q-4 14 -17 14 t-15 -12Z','#fff',4)),
+    front:path('M70 18 L52 -8 L84 2 L78 -26 L108 2 L118 -18 L128 16 Q98 8 70 18Z','#11889b')+mad(mood)}),
+  bruno:(mood='calm')=>fist({main:'#ef4b4b',light:'#ffb3a3',dark:'#a8203f'},{
     cuff:[44,70,96].map(y=>path(`M4 ${y} l-22 12 l22 12Z`,'#eceaf6')).join('')+rect(2,34,40,96,10,'#3b2a5c')+rect(11,46,8,72,4,'#fff',0,'opacity=".3"'),
-    face:face('mean','heavy','teeth')+line('M122 62 l8 14 M119 72 l12 -5',"#a8203f",4),
-    front:`<g transform="rotate(-16 88 16)">`+rect(68,6,42,16,7,'#ffe7c9',5)+[80,89,98].map(x=>circ(x,14,1.8,'#d9a77c')).join('')+`</g>`}),
-  niko:()=>fist({main:'#4b4f86',light:'#a9b0ea',dark:'#272a55'},{
+    face:pick(mood,face('mean','heavy','teeth'),face('mean','heavy','grit'))+line('M122 62 l8 14 M119 72 l12 -5',"#a8203f",4),
+    front:`<g transform="rotate(-16 88 16)">`+rect(68,6,42,16,7,'#ffe7c9',5)+[80,89,98].map(x=>circ(x,14,1.8,'#d9a77c')).join('')+`</g>`+mad(mood)}),
+  niko:(mood='calm')=>fist({main:'#4b4f86',light:'#a9b0ea',dark:'#272a55'},{
     back:path('M58 34 Q20 14 -20 26 Q-6 34 -12 44 Q24 34 56 48Z','#ff4458')+path('M58 40 Q24 44 -10 70 Q8 70 8 80 Q34 56 60 54Z','#d92a48'),
     cuff:rect(2,38,38,88,10,'#272a55')+line('M6 56 L36 68 M6 76 L36 88 M6 96 L36 108','#8f96d8',6)+rect(2,38,38,88,10,'none'),
     under:path('M54 42 H128 V70 Q92 80 54 70Z','#ffd9ae',5),
-    face:eyes('mean',{y:57})+line('M62 42 L92 52 M126 42 L98 52',INK,8),
-    front:path('M53 22 Q92 10 140 18 L139 38 Q92 30 52 42Z','#ff4458')+rect(80,14,34,22,5,'#dfe5f2',5)+path(starPath(97,25,4,8,3),INK,0)}),
-  max:()=>fist({main:'#cfd9ea',light:'#ffffff',dark:'#8796b5'},{
+    face:mood==='hurt'?eyes('hurt',{y:57}):eyes('mean',{y:57,iris:mood==='mad'?'#d92a48':undefined})+line('M62 42 L92 52 M126 42 L98 52',INK,8),
+    front:path('M53 22 Q92 10 140 18 L139 38 Q92 30 52 42Z','#ff4458')+rect(80,14,34,22,5,'#dfe5f2',5)+path(starPath(97,25,4,8,3),INK,0)+mad(mood)}),
+  max:(mood='calm')=>fist({main:'#cfd9ea',light:'#ffffff',dark:'#8796b5'},{
     pattern:path('M40 60 L104 0 H132 L40 92Z','#fff',0,'opacity=".9"')+path('M40 112 L146 8 H156 L48 124Z','#fff',0,'opacity=".8"'),
     cuff:rect(0,32,42,100,16,'#ffb52e')+rect(10,46,22,72,10,'#aee6ff',5)+line('M15 74 l11 -14 M15 92 l11 -14','#fff',5),
-    face:path('M60 42 H91 L88 62 Q76 70 64 60Z M97 42 H128 L124 60 Q112 70 100 62Z','#26204a',5)+line('M56 42 H132',INK,7)+line('M68 58 l10 -11 M105 58 l10 -11','#7fdcff',5)+mouths.smirk,
-    front:path('M56 40 Q44 14 62 -4 Q74 -34 116 -34 Q158 -34 160 -8 Q160 10 142 12 Q148 0 134 0 Q122 14 96 16 Q70 18 66 40Z','#26204a')+line('M78 -4 Q92 -20 120 -20','#7a72c9',6)+line('M76 8 Q94 -2 116 -5','#7a72c9',4)+spark(150,46,12)}),
-  fay:()=>fist({main:'#a6c8ff',light:'#ffffff',dark:'#6386e6'},{
+    face:path('M60 42 H91 L88 62 Q76 70 64 60Z M97 42 H128 L124 60 Q112 70 100 62Z','#26204a',5)+line('M56 42 H132',INK,7)+line('M68 58 l10 -11 M105 58 l10 -11','#7fdcff',5)+(mood==='hurt'?mouths.ouch+line('M66 46 l8 8 l-4 5 l8 6','#fff',3):mood==='mad'?mouths.grit:mouths.smirk),
+    front:path('M56 40 Q44 14 62 -4 Q74 -34 116 -34 Q158 -34 160 -8 Q160 10 142 12 Q148 0 134 0 Q122 14 96 16 Q70 18 66 40Z','#26204a')+line('M78 -4 Q92 -20 120 -20','#7a72c9',6)+line('M76 8 Q94 -2 116 -5','#7a72c9',4)+spark(150,46,12)+mad(mood)}),
+  fay:(mood='calm')=>fist({main:'#a6c8ff',light:'#ffffff',dark:'#6386e6'},{
     back:path('M66 22 L58 -14 L80 4 L98 -46 L116 4 L138 -14 L132 22Z','#d9fbff')+line('M98 -30 V4 M68 0 l7 13 M130 0 l-7 13','#fff',4),
     cuff:path(`M40 34 Q30 22 20 32 Q4 28 4 44 Q-8 52 2 64 Q-10 76 2 86 Q-8 98 4 108 Q0 126 18 126 Q28 140 40 130Z`,'#ffffff')+line('M14 52 q6 4 10 0 M12 82 q6 4 10 0 M16 110 q6 4 10 0','#c5d8ff',5),
-    face:face('sly','calm','smirk',{lid:'#6a5cf0',iris:'#2350c9'})+line('M65 49 l-9 -5 M65 57 l-10 1 M122 49 l8 -5',INK,4)+blush('#ff9ed0'),
+    face:pick(mood,face('sly','calm','smirk',{lid:'#6a5cf0',iris:'#2350c9'}),face('mean','mean','frown',{iris:'#2350c9'}))+line('M65 49 l-9 -5 M65 57 l-10 1 M122 49 l8 -5',INK,4)+blush('#ff9ed0'),
     front:path('M60 24 Q98 8 138 20 L137 30 Q98 20 60 34Z','#5ee0ff',5)+path('M98 4 l10 14 l-10 14 l-10 -14Z','#6a5cf0',5)+line('M94 17 l4 -6','#fff',3.5)
-      +`<g stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M176 -14 v24 M166 -8 l20 12 M186 -8 l-20 12"/></g>`}),
-  champ:()=>fist({main:'#8a4df0',light:'#dcc6ff',dark:'#5320a8'},{
+      +`<g stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M176 -14 v24 M166 -8 l20 12 M186 -8 l-20 12"/></g>`+(mood==='mad'?vein:'')}),
+  champ:(mood='calm')=>fist({main:'#8a4df0',light:'#dcc6ff',dark:'#5320a8'},{
     cuff:rect(0,32,42,100,12,'#ffc52e')+circ(21,82,15,'#ff4458',5)+path(starPath(21,82,5,10,4.4),'#fff',0)+line('M8 46 H34 M8 118 H34','#fff3b0',6),
-    face:face('mean','mean','none')+path('M95 74 Q84 66 72 74 Q64 80 58 74 Q60 90 76 89 Q88 88 95 81 Q102 88 114 89 Q130 90 132 74 Q126 80 118 74 Q106 66 95 74Z',INK,3),
+    face:(mood==='hurt'?face('hurt','worry','none'):face('mean',mood==='mad'?'heavy':'mean','none',{iris:mood==='mad'?'#d92a48':undefined}))+path('M95 74 Q84 66 72 74 Q64 80 58 74 Q60 90 76 89 Q88 88 95 81 Q102 88 114 89 Q130 90 132 74 Q126 80 118 74 Q106 66 95 74Z',INK,3),
     front:path('M60 24 L52 -28 L76 -8 L98 -40 L120 -8 L146 -28 L138 22 Q98 8 60 24Z','#ffc52e')+line('M66 4 Q98 -8 134 4','#fff3b0',5)
-      +circ(52,-30,6,'#ff4458',4)+circ(98,-43,7,'#4df0ff',4)+circ(146,-30,6,'#ff4458',4)+circ(99,4,6,'#ff4458',4)}),
+      +circ(52,-30,6,'#ff4458',4)+circ(98,-43,7,'#4df0ff',4)+circ(146,-30,6,'#ff4458',4)+circ(99,4,6,'#ff4458',4)+(mood==='mad'?vein.replace('150 -2','176 -14'):'')}),
+  // Hazards: nobody in particular, so they stand out from every opponent
+  spike:()=>fist({main:'#4a2a78',light:'#b98cff',dark:'#2a1550'},{
+    cuff:rect(2,34,40,96,6,'#8d96ac')+[48,82,116].map(y=>circ(21,y,5,'#dfe5f2',4)).join(''),
+    under:[[172,30],[182,60],[181,90],[169,119]].map(([x,y])=>path(`M${x-13} ${y-13} L${x+17} ${y} L${x-13} ${y+13} Z`,'#f2f4fb',5)).join(''),
+    face:path('M64 44 L92 54 Q88 70 72 66 Q64 60 64 44Z M124 44 L98 54 Q102 70 116 66 Q124 60 124 44Z','#ff4fd8',5)+path('M74 80 l6 8 l6 -8 l6 8 l6 -8 l6 8 l6 -8','none',5),
+    front:path('M66 22 L60 -12 L84 14Z M90 14 L98 -26 L110 14Z M116 14 L138 -12 L134 22Z','#f2f4fb',5)}),
+  icy:()=>fist({main:'#6fd6ff',light:'#ffffff',dark:'#2f8fe0'},{
+    pattern:path('M44 70 L100 4 H118 L44 96Z','#fff',0,'opacity=".55"'),
+    cuff:rect(2,36,38,86,8,'#d9f6ff')+path('M2 116 l6 26 l8 -20 l7 28 l8 -28 l9 16 V112 H2Z','#d9f6ff')+line('M12 48 V100','#9adfff',7),
+    face:face('mean','mean','frown',{iris:'#0b4fa8'}),
+    front:path('M54 30 Q50 4 74 8 Q84 -8 104 2 Q124 -6 130 10 Q148 10 144 28 L136 24 L130 44 L122 24 L112 38 L104 22 L94 42 L86 22 L76 36 L68 22 L62 48Z','#eefbff',5)}),
+  frozen:()=>`<rect x="-6" y="-8" width="200" height="158" rx="22" fill="#2f8fe0" opacity=".45"/>`
+    +fist({main:'#8fdcff',light:'#ffffff',dark:'#4aa3ea',cuff:'#5a8dff'},{face:face('big','worry','nervous')})
+    +path('M14 -8 H174 Q196 -8 196 14 V126 Q196 150 172 150 H16 Q-8 150 -8 126 V14 Q-8 -8 14 -8Z','#bff0ff',6,'fill-opacity=".34"')
+    +line('M12 34 V14 Q12 10 18 10 H46 M162 134 H172 Q178 134 178 126 V108 M150 14 l16 16 M136 14 l30 30','#fff',7),
 };
+
+if(typeof module!=='undefined')module.exports={};

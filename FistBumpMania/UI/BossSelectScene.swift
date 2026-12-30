@@ -18,10 +18,25 @@ final class BossSelectScene: ScreenScene {
             let row = panel(size: CGSize(width: w, height: h), at: CGPoint(x: size.width / 2, y: y), name: name,
                             highlighted: i == Store.bossReached)
             let color = UIColor(white: 1, alpha: open ? 1 : 0.4)
+            let face = SKSpriteNode(texture: Art.foe(boss.profile.art))
+            face.size = CGSize(width: h * 1.05, height: h * 1.05 * 222 / 240)
+            face.position = CGPoint(x: -w / 2 + 78, y: 2)
+            face.zPosition = 1
+            if !open {   // just a silhouette
+                face.color = Art.ink
+                face.colorBlendFactor = 1
+            }
+            row.addChild(face)
             label("\(i + 1)", size: 20, color: open ? Grade.perfect.color : color, at: CGPoint(x: -w / 2 + 28, y: 0), name: name, in: row)
-            label(open ? boss.name : "???", size: 19, color: color, at: CGPoint(x: -w / 2 + 54, y: 0), align: .left, name: name, in: row)
-            label(open ? "FIGHT" : "🔒", size: 16, color: Grade.perfect.color, at: CGPoint(x: w / 2 - 20, y: 0),
-                  align: .right, name: name, in: row)
+            label(open ? boss.name : "???", size: 19, color: color, at: CGPoint(x: -w / 2 + 116, y: 0), align: .left, name: name, in: row)
+            if open {
+                label("FIGHT", size: 17, color: Grade.perfect.color, at: CGPoint(x: w / 2 - 20, y: 0), align: .right, name: name, in: row)
+            } else {
+                let lock = Art.icon("lock", size: 24)
+                lock.position = CGPoint(x: w / 2 - 32, y: 0)
+                lock.zPosition = 1
+                row.addChild(lock)
+            }
             y -= h + gap
         }
         button("BACK", name: "back", width: 160, at: CGPoint(x: size.width / 2, y: 78))

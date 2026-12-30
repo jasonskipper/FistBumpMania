@@ -9,19 +9,60 @@ enum Haptics {
     static func success() { if Store.hapticsOn { UINotificationFeedbackGenerator().notificationOccurred(.success) } }
 }
 
-let gameFont = "AvenirNext-Heavy"
+let gameFont = "LilitaOne"
+
+/// The dark copy behind outlined text. Its own type, not a name, so it never gets in the way of taps.
+private final class OutlineLabel: SKLabelNode {}
 
 extension SKLabelNode {
     /// Multi-line text with every line centered (plain `text` left-aligns the lines).
+    /// Anything but small print gets a thick outline, so it reads on any background.
     func setCentered(_ text: String, size: CGFloat, color: UIColor) {
         let style = NSMutableParagraphStyle()
         style.alignment = .center
-        attributedText = NSAttributedString(string: text, attributes: [
+        let base: [NSAttributedString.Key: Any] = [
             .font: UIFont(name: gameFont, size: size) ?? .boldSystemFont(ofSize: size),
-            .foregroundColor: color,
             .paragraphStyle: style,
-        ])
+        ]
+        attributedText = NSAttributedString(string: text, attributes: base.merging([.foregroundColor: color]) { $1 })
+
+        let old = children.lazy.compactMap { $0 as? OutlineLabel }.first
+        guard size >= 17, !text.isEmpty else { old?.removeFromParent(); return }
+        // A copy behind it, drawn with a wide stroke.
+        let back = old ?? OutlineLabel()
+        if old == nil {
+            back.zPosition = -0.1
+            addChild(back)
+        }
+        back.numberOfLines = numberOfLines
+        back.preferredMaxLayoutWidth = preferredMaxLayoutWidth
+        back.horizontalAlignmentMode = horizontalAlignmentMode
+        back.verticalAlignmentMode = verticalAlignmentMode
+        back.attributedText = NSAttributedString(string: text, attributes: base.merging(
+            [.foregroundColor: Art.ink, .strokeColor: Art.ink, .strokeWidth: -20]) { $1 })
     }
+}
+
+/// An icon followed by text, centered as a pair.
+final class IconText: SKNode {
+    init(_ text: String, icon: String?, size: CGFloat, color: UIColor) {
+        super.init()
+        let l = SKLabelNode()
+        l.verticalAlignmentMode = .center
+        l.horizontalAlignmentMode = .left
+        l.setCentered(text, size: size, color: color)
+        addChild(l)
+        let gap = size * 0.2, side = icon == nil ? 0 : size * 1.15
+        let total = side + (icon == nil ? 0 : gap) + l.frame.width
+        if let icon {
+            let i = Art.icon(icon, size: side)
+            i.position.x = -total / 2 + side / 2
+            addChild(i)
+        }
+        l.position.x = total / 2 - l.frame.width
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) not used") }
 }
 
 /// Visual effects drawn into the game world: popups, sparks, flashes, screen shake.
@@ -37,12 +78,9 @@ final class Effects {
         self.world = world
     }
 
-    func popup(_ text: String, at p: CGPoint, color: UIColor, size: CGFloat = 24, life: TimeInterval = 0.8) {
-        let l = SKLabelNode(text: text)
-        l.fontName = gameFont
-        l.fontSize = size
-        l.fontColor = color
-        l.position = p
+    func popup(_ text: String, icon: String? = nil, at p: CGPoint, color: UIColor, size: CGFloat = 24, life: TimeInterval = 0.8) {
+        let l = IconText(text, icon: icon, size: size, color: color)
+        l.position = CGPoint(x: p.x, y: p.y + size * 0.35)
         l.zPosition = 40
         world.addChild(l)
         l.run(.sequence([
@@ -53,11 +91,10 @@ final class Effects {
     }
 
     func boom(at p: CGPoint, size: CGFloat) {
-        let b = SKLabelNode(text: "💥")
-        b.fontSize = size
-        b.verticalAlignmentMode = .center
+        let b = Art.icon("boom", size: size * 2)
         b.position = p
-        b.zPosition = 10
+        b.zRotation = .random(in: -0.4...0.4)
+        b.zPosition = 4.5   // behind the fists, so their faces show
         b.setScale(0.3)
         world.addChild(b)
         b.run(.sequence([
@@ -107,7 +144,7 @@ final class Effects {
         ring.strokeColor = color
         ring.lineWidth = 7
         ring.position = p
-        ring.zPosition = 8
+        ring.zPosition = 4.4
         ring.setScale(0.2)
         world.addChild(ring)
         ring.run(.sequence([

@@ -1,4 +1,4 @@
-# 🤜🤛 Fist Bump Mania
+# Fist Bump Mania
 
 A fast, juicy one-thumb timing game for iPhone. An opponent's fist winds up —
 line up your fist, time your punch, and meet in the middle for the perfect
@@ -12,8 +12,7 @@ fist bump. Miss and you take the hit.
   <img src="docs/screenshots/skins.png" width="260" alt="Skin shop">
 </p>
 
-> **Status:** playable prototype (milestones 1–7 of 11). Art is placeholder emoji.
-> See [PLAN.md](PLAN.md) for the roadmap.
+> **Status:** playable prototype (milestones 1–8 of 11). See [PLAN.md](PLAN.md) for the roadmap.
 
 ## How to play
 
@@ -29,13 +28,13 @@ The first game starts with a short playable tutorial. Replay it any time from Se
 Miss, punch too early, or get hit and you lose a heart. Three PERFECTs in a row win one back.
 
 ### Hazards, pickups, powerups
-- **⚠️ Spiked fists** hurt if you bump them — dodge by parking your fist away from the line and *not* releasing.
-- **💨 Wind** pushes your fist up or down while you aim.
-- **❄️ Ice gloves** make your next round sluggish if you bump them. A PERFECT shatters the ice, or just dodge.
-- **👥 Decoys:** two fists wind up, but the fake fades away before the punch.
-- **Orbs** float mid-screen and are collected by your flying fist: ❤️ hearts, ⭐ stars, 💣 bombs, and powerups.
+- **Spiked fists** hurt if you bump them — dodge by parking your fist away from the line and *not* releasing.
+- **Wind** pushes your fist up or down while you aim.
+- **Ice gloves** make your next round sluggish if you bump them. A PERFECT shatters the ice, or just dodge.
+- **Decoys:** two fists wind up, but the fake fades away before the punch.
+- **Orbs** float mid-screen and are collected by your flying fist: hearts, stars, bombs, and powerups.
   Grabbing one means aiming off the bot's line — risk and reward.
-- **Powerups:** 🍄 Giant Fist · 🎯 Focus (wider timing) · 🧲 Magnet · 🛡️ Shield · 💎 Double Points
+- **Powerups:** Giant Fist · Focus (wider timing) · Magnet · Shield · Double Points
 
 ### Fever
 Ten clean hits (GREAT, PERFECT or a dodge) without a WEAK bump or taking a hit start **Fever**: five rounds of double points.
@@ -43,10 +42,10 @@ Ten clean hits (GREAT, PERFECT or a dodge) without a WEAK bump or taking a hit s
 ### Modes
 | Mode | Goal |
 |------|------|
-| ♾️ Endless Rally | Survive as long as you can; opponents get faster and trickier |
-| 👑 Boss Bumps | Beat 8 bosses, each with their own trick — PERFECT hits hurt them most. Start from any boss you have reached |
-| ⚔️ Duel | First to 3 round wins against a bot |
-| 📅 Daily Challenge | A date-seeded run, the same for everyone that day |
+| Endless Rally | Survive as long as you can; opponents get faster and trickier |
+| Boss Bumps | Beat 8 bosses, each with their own trick — PERFECT hits hurt them most. Start from any boss you have reached |
+| Duel | First to 3 round wins against a bot |
+| Daily Challenge | A date-seeded run, the same for everyone that day |
 
 ### Coins and skins
 Every 100 points earns a coin. Spend them on fist skins: Ice, Golden, Robot, Flaming.
@@ -105,23 +104,23 @@ FistBumpMania/
   Assets.xcassets/          App icon and (future) artwork
 FistBumpManiaTests/         Unit tests
 PLAN.md                     Design, architecture, milestones, decisions
-ART.md                      How to swap in real artwork
+art/                        Scripts that draw the art
+ART.md                      How the art is made
 ```
 
 Built with **Swift**, **SpriteKit** (gameplay) and **SwiftUI** (app shell). Gameplay uses a
 manual, delta-time simulation instead of SpriteKit physics so timing stays deterministic.
 
-## Using your own art
-The game falls back to emoji and a gradient, but real images are picked up automatically —
-drop PNGs into `Assets.xcassets` named `fist_player`, `fist_bot`, and `background`.
-Details and free-asset sources are in [ART.md](ART.md).
+## Art
+Every character and icon is original and drawn by the scripts in `art/`. See [ART.md](ART.md).
 
 ## Roadmap
 - [x] M1 Core loop · M2 Vertical aiming · M3 Hazards & powerups · M4 Bots & modes
 - [x] M5 Sound, settings, impact effects, coins and skins, accessibility
 - [x] M6 Boss moves, new bosses and hazards, Fever
 - [x] M7 Music, tutorial, smoother difficulty
-- [ ] M8 Real art · M9 Achievements, streaks, sharing · M10 Game Center · M11 App Store launch
+- [x] M8 Original cartoon art, app icon and launch screen
+- [ ] M9 Achievements, streaks, sharing · M10 Game Center · M11 App Store launch
 
 Full details in [PLAN.md](PLAN.md).
 

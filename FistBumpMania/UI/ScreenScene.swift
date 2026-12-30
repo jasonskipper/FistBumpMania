@@ -62,14 +62,13 @@ class ScreenScene: SKScene {
     @discardableResult
     func label(_ text: String, size fontSize: CGFloat, color: UIColor = .white, at p: CGPoint,
                align: SKLabelHorizontalAlignmentMode = .center, name: String? = nil, in parent: SKNode? = nil) -> SKLabelNode {
-        let l = SKLabelNode(text: text)
-        l.fontName = gameFont
-        l.fontSize = fontSize
-        l.fontColor = color
+        let l = SKLabelNode()
         l.horizontalAlignmentMode = align
         l.verticalAlignmentMode = .center
+        l.setCentered(text, size: fontSize, color: color)
         l.position = p
         l.name = name
+        l.zPosition = 1
         (parent ?? self).addChild(l)
         return l
     }
@@ -77,21 +76,17 @@ class ScreenScene: SKScene {
     /// Rounded panel. Give it a name to make it tappable; its contents need the same name (or none).
     @discardableResult
     func panel(size s: CGSize, at p: CGPoint, name: String? = nil, highlighted: Bool = false) -> SKNode {
-        let node = SKNode()
+        let node = Art.box(size: s, on: highlighted, name: name)
         node.position = p
-        node.name = name
-        let box = SKShapeNode(rectOf: s, cornerRadius: min(22, s.height / 2))
-        box.fillColor = UIColor(white: 1, alpha: highlighted ? 0.2 : 0.10)
-        box.strokeColor = highlighted ? Grade.perfect.color : UIColor(white: 1, alpha: 0.3)
-        box.lineWidth = 2
-        box.name = name
-        node.addChild(box)
         addChild(node)
         return node
     }
 
-    func button(_ text: String, name: String, width: CGFloat, at p: CGPoint) {
-        let node = panel(size: CGSize(width: width, height: 46), at: p, name: name)
-        label(text, size: 17, at: .zero, name: name, in: node)
+    func button(_ text: String, icon: String? = nil, name: String, width: CGFloat, at p: CGPoint) {
+        let node = panel(size: CGSize(width: width, height: 48), at: p, name: name)
+        let content = IconText(text, icon: icon, size: 19, color: .white)
+        content.position.y = 1
+        content.zPosition = 1
+        node.addChild(content)
     }
 }

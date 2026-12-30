@@ -35,7 +35,8 @@ final class GameScene: SKScene {
     var decoyFist = SKSpriteNode()
     let decoyTag = SKLabelNode()
     let decoyLine = SKShapeNode()
-    let frost = SKLabelNode(text: "❄️")
+    /// Big picture on boss intros, tips and results.
+    let showcase = SKSpriteNode()
     let feverGlow = SKShapeNode()
     let hud = HUD()
     let bannerLabel = SKLabelNode()
@@ -168,7 +169,8 @@ final class GameScene: SKScene {
         addChild(world)
         effects = Effects(scene: self, world: world)
 
-        background = SKSpriteNode(texture: Art.background(size: size))
+        Art.preload(skin: Store.wallet.selected)
+        background = SKSpriteNode(texture: Art.background(size: size, theme: mode.theme))
         background.anchorPoint = .zero
         background.zPosition = -10
         world.addChild(background)
@@ -180,7 +182,9 @@ final class GameScene: SKScene {
         world.addChild(guideLine)
 
         playerFist = SKSpriteNode(texture: Art.playerFist(Store.wallet.selected))
-        botFist = SKSpriteNode(texture: Art.fist(.bot))
+        botFist = SKSpriteNode(texture: Art.foe("roy"))
+        Art.anchorFist(playerFist, facingLeft: false)
+        Art.anchorFist(botFist, facingLeft: true)
         playerFist.zPosition = 5
         botFist.zPosition = 6
         world.addChild(playerFist)
@@ -192,7 +196,8 @@ final class GameScene: SKScene {
         botTag.zPosition = 1
         botFist.addChild(botTag)
 
-        decoyFist = SKSpriteNode(texture: Art.fist(.bot))
+        decoyFist = SKSpriteNode(texture: Art.foe("roy"))
+        Art.anchorFist(decoyFist, facingLeft: true)
         decoyFist.zPosition = 6
         decoyFist.isHidden = true
         world.addChild(decoyFist)
@@ -205,10 +210,9 @@ final class GameScene: SKScene {
         decoyLine.isHidden = true
         world.addChild(decoyLine)
 
-        frost.verticalAlignmentMode = .center
-        frost.zPosition = 1
-        frost.isHidden = true
-        playerFist.addChild(frost)
+        showcase.zPosition = 29
+        showcase.isHidden = true
+        world.addChild(showcase)
 
         feverGlow.zPosition = 19
         feverGlow.fillColor = .clear
@@ -237,7 +241,7 @@ final class GameScene: SKScene {
 
         hintLabel.fontName = gameFont
         hintLabel.fontSize = 18
-        hintLabel.fontColor = UIColor(white: 1, alpha: 0.5)
+        hintLabel.fontColor = .white
         hintLabel.zPosition = 30
         world.addChild(hintLabel)
 
@@ -247,11 +251,9 @@ final class GameScene: SKScene {
         coachLabel.alpha = 0
         world.addChild(coachLabel)
 
-        let skip = SKLabelNode(text: "SKIP ›")
-        skip.fontName = gameFont
-        skip.fontSize = 18
-        skip.fontColor = UIColor(white: 1, alpha: 0.7)
+        let skip = SKLabelNode()
         skip.verticalAlignmentMode = .center
+        skip.setCentered("SKIP", size: 19, color: .white)
         skip.name = GameScene.skipName
         let touchArea = SKSpriteNode(color: .clear, size: CGSize(width: 100, height: 48))
         touchArea.name = GameScene.skipName
@@ -282,7 +284,7 @@ final class GameScene: SKScene {
 
     func layout() {
         guard size.width > 0 else { return }
-        background.texture = Art.background(size: size)
+        background.texture = Art.background(size: size, theme: mode.theme)
         background.size = size
 
         sim.fistSize = min(size.width * 0.24, 110)
@@ -290,15 +292,16 @@ final class GameScene: SKScene {
         sim.botRestX = size.width - fistSize * 0.55 - sim.pullback
         centerX = (sim.playerRestX + sim.botRestX + sim.pullback) / 2
         laneMin = size.height * 0.27
-        laneMax = size.height * (mode == .boss ? 0.62 : 0.68)   // room for the boss bar
+        laneMax = size.height * 0.68
+        if mode == .boss {   // room for the boss bar, even for a big boss in a hat
+            laneMax = min(size.height * 0.62, size.height - topInset(view: view, size: size) - 160 - Art.headroom(fistSize * 1.15, hat: true))
+        }
         if sim.playerY == 0 { sim.playerY = (laneMin + laneMax) / 2; targetY = sim.playerY; sim.botY = sim.playerY }
         sim.playerX = playerFist.position.x == 0 ? sim.playerRestX : sim.playerX
         sim.botX = botFist.position.x == 0 ? sim.botRestX : sim.botX
-        playerFist.size = CGSize(width: fistSize, height: fistSize)
-        botFist.size = CGSize(width: fistSize * profile.sizeScale, height: fistSize * profile.sizeScale)
-        botTag.position = CGPoint(x: 0, y: botFist.size.height * 0.5 + 2)
-
-        frost.fontSize = fistSize * 0.45
+        sizeFists()
+        showcase.size = Art.fistSize(fistSize * 1.5)
+        showcase.position = CGPoint(x: size.width / 2, y: size.height * 0.33)
         feverGlow.path = CGPath(roundedRect: CGRect(origin: .zero, size: size), cornerWidth: 44, cornerHeight: 44, transform: nil)
 
         let path = CGMutablePath()
@@ -333,6 +336,22 @@ final class GameScene: SKScene {
             decoyTag.position = botTag.position
             decoyTag.fontColor = botTag.fontColor
         }
+    }
+
+    func sizeFists() {
+        playerFist.size = Art.fistSize(fistSize * (powerups.isActive(.giant) ? 1.6 : 1))
+        let bot = fistSize * profile.sizeScale
+        botFist.size = Art.fistSize(bot)
+        botTag.position = CGPoint(x: 0, y: Art.headroom(bot, hat: hazard?.hasOwnFist != true))
+    }
+
+    func setMood(_ m: Art.Mood) {
+        playerFist.texture = frozen ? Art.frozenFist : Art.playerFist(Store.wallet.selected, m)
+    }
+
+    func setFoeMood(_ m: Art.FoeMood) {
+        botFist.texture = Art.foe(profile, hazard: hazard, mood: m)
+        decoyFist.texture = botFist.texture
     }
 
     func clampY(_ y: CGFloat) -> CGFloat { min(max(y, laneMin), laneMax) }
@@ -374,6 +393,7 @@ final class GameScene: SKScene {
         nextStep = .round
         bannerLabel.alpha = 0
         subLabel.alpha = 0
+        showcase.isHidden = true
         hintLabel.removeAllActions()
         hintLabel.alpha = 0
         startsAfterBanner = false
@@ -393,7 +413,9 @@ final class GameScene: SKScene {
 
     func introduceBoss() {
         guard let boss else { return }
+        showcase.texture = Art.foe(boss.profile.art)
         showRoundBanner("BOSS \(bossIndex + 1)\n\(boss.name)", note: boss.tip, duration: 2)
+        showcase.isHidden = false
     }
 
     /// Pauses play for a message. A tap skips it.
@@ -426,6 +448,7 @@ final class GameScene: SKScene {
     func beginRound() {
         bannerLabel.alpha = 0
         subLabel.alpha = 0
+        showcase.isHidden = true
         playerFist.isHidden = false
         botFist.isHidden = false
         slowMoLeft = 0
@@ -447,6 +470,10 @@ final class GameScene: SKScene {
             Store.seenTips.insert(h.rawValue)
             heldPlan = plan
             showRoundBanner(h.tip.title, note: h.tip.text, duration: 3)
+            if h.hasOwnFist {
+                showcase.texture = Art.foe(profile, hazard: h, mood: .calm)
+                showcase.isHidden = false
+            }
             return
         }
         isSecondPunch = secondPunchNext
@@ -455,8 +482,7 @@ final class GameScene: SKScene {
         bossMove = isSecondPunch || hazard != nil ? nil : boss?.move(roll: plan.moveRoll, angry: angry)
         frozen = freezeNext
         freezeNext = false
-        frost.isHidden = !frozen
-        playerFist.texture = Art.playerFist(frozen ? .ice : Store.wallet.selected)
+        setMood(.calm)
         willFeint = false
         sim.startRound()
         sim.dodgeable = hazard?.isDodgeable ?? false
@@ -465,14 +491,13 @@ final class GameScene: SKScene {
         roundClock = 0
         botJitter = 0
 
-        botFist.size = CGSize(width: fistSize * profile.sizeScale, height: fistSize * profile.sizeScale)
-        botTag.position = CGPoint(x: 0, y: botFist.size.height * 0.5 + 2)
-        botFist.texture = Art.botFist(hazard)
-        botFist.color = profile.tint
-        botFist.colorBlendFactor = hazard?.tint != nil || profile.tint == .white ? 0 : 0.35
-        botTag.text = hazard?.tag ?? profile.name
-        if hazard == .wind { botTag.text = "💨 WIND " + (windDirection > 0 ? "↑" : "↓") }
-        botTag.fontColor = hazard?.lineColor ?? UIColor(white: 1, alpha: hazard == nil ? 0.6 : 1)
+        sizeFists()
+        setFoeMood(angry ? .mad : .calm)
+        botFist.colorBlendFactor = 0
+        // Bosses already have their name on screen.
+        botTag.text = hazard?.tag ?? (boss == nil ? profile.name : "")
+        if hazard == .wind { botTag.text = windDirection > 0 ? "WIND UP" : "WIND DOWN" }
+        botTag.fontColor = hazard?.lineColor ?? .white
 
         botBase = laneMin + (laneMax - laneMin) * CGFloat(plan.height)
         botPhase = CGFloat(plan.bobPhase)
@@ -521,7 +546,7 @@ final class GameScene: SKScene {
         switch o.kind {
         case .heart:
             if state.heal() {
-                effects.popup("+❤️", at: p, color: .red, size: 34)
+                effects.popup("+1", icon: "heart", at: p, color: .red, size: 34)
             } else {
                 state.score += 50
                 effects.popup("+50", at: p, color: Grade.perfect.color, size: 30)
@@ -530,12 +555,13 @@ final class GameScene: SKScene {
             Audio.play(.pickup)
         case .star:
             state.score += 100
-            effects.popup("+100 ⭐️", at: p, color: Grade.perfect.color, size: 30)
+            effects.popup("+100", icon: "star", at: p, color: Grade.perfect.color, size: 30)
             Haptics.success()
             Audio.play(.pickup)
         case .power(let pu):
             powerups.activate(pu)
-            effects.popup(pu.title, at: CGPoint(x: size.width / 2, y: p.y + 40), color: .cyan, size: 34)
+            sizeFists()
+            effects.popup(pu.title, icon: pu.icon, at: CGPoint(x: size.width / 2, y: p.y + 40), color: .cyan, size: 34)
             Haptics.success()
             Audio.play(.powerup)
         case .bomb:
@@ -602,13 +628,11 @@ final class GameScene: SKScene {
 
     /// The skin's decoration, dropped behind the flying fist.
     func dropTrail() {
-        guard let emoji = Store.wallet.selected.trail else { return }
+        guard let image = Store.wallet.selected.trail else { return }
         for i in 0..<4 {
             world.run(.sequence([.wait(forDuration: 0.05 * Double(i)), .run { [weak self] in
                 guard let self else { return }
-                let l = SKLabelNode(text: emoji)
-                l.fontSize = self.fistSize * 0.3
-                l.verticalAlignmentMode = .center
+                let l = Art.icon(image, size: self.fistSize * 0.32)
                 l.position = CGPoint(x: self.sim.playerX - self.fistSize * 0.45,
                                      y: self.sim.playerY + .random(in: -0.2...0.2) * self.fistSize)
                 l.zPosition = 3
@@ -625,6 +649,7 @@ final class GameScene: SKScene {
             sim.playerY += (sim.botY - sim.playerY) * 0.6
         }
         sim.playerLaunched = true
+        setMood(.punch)
         Haptics.light()
         Audio.play(.punch)
         dropTrail()
@@ -672,13 +697,13 @@ final class GameScene: SKScene {
             let p = 1 - CGFloat(max(timer, 0) / windupTime)
             let eased = 1 - (1 - p) * (1 - p)
             sim.botX = sim.botRestX + sim.pullback * eased
-            if hazard?.tint == nil {
+            if hazard?.hasOwnFist != true {
                 // Glows red. Spiked and icy fists keep their own color.
-                botFist.colorBlendFactor = 0.55 * p
+                botFist.colorBlendFactor = 0.4 * p
                 botFist.color = UIColor(red: 1, green: 0.15, blue: 0.1, alpha: 1)
             }
             botJitter = CGFloat.random(in: -3...3) * p
-            guideLine.alpha = 0.25 + 0.45 * p
+            guideLine.alpha = 0.4 + 0.5 * p
             if bossMove == .fadingGuide {
                 guideLine.alpha = max(0, 0.7 - 1.3 * p)
                 botFist.alpha = 1 - 0.8 * p
@@ -718,7 +743,7 @@ final class GameScene: SKScene {
         if bossMove == .stomp && windupIndex == 0 { stomp() }
         // Lock onto the current height and show the guide line.
         let path = drawGuideLine()
-        guideLine.alpha = 0.25
+        guideLine.alpha = 0.4
         if hazard == .decoy {
             var shift = CGAffineTransform(translationX: 0, y: decoyOffset)
             decoyLine.path = path.copy(using: &shift)
@@ -738,7 +763,7 @@ final class GameScene: SKScene {
         path.addLine(to: CGPoint(x: size.width, y: sim.botY))
         guideLine.path = path
         guideLine.strokeColor = hazard?.lineColor ?? UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1)
-        guideLine.lineWidth = 3
+        guideLine.lineWidth = 5
         return path
     }
 

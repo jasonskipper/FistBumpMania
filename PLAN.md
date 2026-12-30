@@ -231,10 +231,12 @@ Goal: a new player understands the game and wants another go within a minute.
 - [ ] Tune difficulty after people have played it
 
 ### M8 — Art
-Our own art is required before launch: Apple has rejected apps that use its emoji as artwork.
-- [ ] Mock up a few styles and pick one
-- [ ] Fists and skins, a look for each boss, orbs, backgrounds
-- [ ] App icon and launch screen
+Goal: our own look. Apple has rejected apps that use its emoji as artwork, so none is left in the app.
+- [x] Style: chunky cartoon, picked from three mockups
+- [x] The player's fist and skins with four expressions; eight bosses with three each
+- [x] Spiked, icy and frozen fists, orbs, hearts, icons, impact burst
+- [x] Ray backgrounds, one color per mode; outlined text; Lilita One font
+- [x] App icon and launch screen
 
 ### M9 — Reasons to come back
 - [ ] About 15 achievements that pay coins, and a stats screen
@@ -283,4 +285,5 @@ Our own art is required before launch: Apple has rejected apps that use its emoj
 - **Debug autopilot:** debug builds accept `-autoplay` and `-mode <endless|boss|duel|daily>` launch args for simulator soak testing (compiled out of release builds).
 - **M5:** `RoundPlan` (a round's randomness), `SoundSynth`/`Audio`, `Skins` (skins + wallet), `ScreenScene` (base for menu, settings, shop).
 - **M7:** `MusicSynth` (tracks written as text patterns), `Lesson` + `GameScene+Tutorial`, `Difficulty` (speed and wind-up curves).
-- Known gaps: placeholder emoji art, GameScene is still large (~700 lines) and could be split further.
+- **M8:** art is drawn by scripts in `art/` (see ART.md); `Art` maps moods to images.
+- Known gaps: GameScene is still large (~700 lines) and could be split further.

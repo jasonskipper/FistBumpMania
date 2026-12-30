@@ -9,7 +9,9 @@ final class SkinsScene: ScreenScene {
         let compact = size.height < 700
         let top = size.height - topInset(view: view, size: size)
         label("FIST SKINS", size: 38, color: Grade.perfect.color, at: CGPoint(x: size.width / 2, y: top - 42))
-        label("🪙 \(wallet.coins)", size: 24, at: CGPoint(x: size.width / 2, y: top - 82))
+        let coins = IconText("\(wallet.coins)", icon: "coin", size: 24, color: .white)
+        coins.position = CGPoint(x: size.width / 2, y: top - 82)
+        addChild(coins)
         label(message ?? "Earn a coin for every 100 points", size: 13, color: UIColor(white: 1, alpha: 0.65),
               at: CGPoint(x: size.width / 2, y: top - 108))
 
@@ -25,14 +27,18 @@ final class SkinsScene: ScreenScene {
             let on = wallet.selected == skin
             let row = panel(size: CGSize(width: w, height: h), at: CGPoint(x: size.width / 2, y: y), name: name, highlighted: on)
             let fist = SKSpriteNode(texture: Art.playerFist(skin))
-            fist.size = CGSize(width: h * 0.85, height: h * 0.85)
-            fist.position = CGPoint(x: -w / 2 + 50, y: 0)
+            fist.size = CGSize(width: h * 1.02, height: h * 1.02 * 222 / 240)
+            fist.position = CGPoint(x: -w / 2 + 54, y: 3)
+            fist.zPosition = 1
             row.addChild(fist)
-            if let trail = skin.trail {
-                label(trail, size: 18, at: CGPoint(x: -w / 2 + 22, y: -h * 0.2), align: .center, name: name, in: row)
+            label(skin.title, size: 20, at: CGPoint(x: -w / 2 + 106, y: 0), align: .left, name: name, in: row)
+            let status = on ? "ON" : owned ? "WEAR" : "\(skin.price)"
+            if !owned {
+                let coin = Art.icon("coin", size: 22)
+                coin.position = CGPoint(x: w / 2 - 78, y: 0)
+                coin.zPosition = 1
+                row.addChild(coin)
             }
-            label(skin.title, size: 20, at: CGPoint(x: -w / 2 + 100, y: 0), align: .left, name: name, in: row)
-            let status = on ? "ON" : owned ? "WEAR" : "🪙 \(skin.price)"
             let bright = on || owned || wallet.coins >= skin.price
             label(status, size: 18, color: bright ? Grade.perfect.color : UIColor(white: 1, alpha: 0.45),
                   at: CGPoint(x: w / 2 - 20, y: 0), align: .right, name: name, in: row)

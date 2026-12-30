@@ -12,21 +12,15 @@ enum Hazard: String, CaseIterable {
 
     var tag: String {
         switch self {
-        case .spike: return "⚠️ SPIKED"
-        case .wind: return "💨 WIND"
-        case .ice: return "❄️ ICY"
+        case .spike: return "SPIKED"
+        case .wind: return "WIND"
+        case .ice: return "ICY"
         case .decoy: return "?"
         }
     }
 
-    /// Fist color, or nil to keep the bot's own.
-    var tint: UIColor? {
-        switch self {
-        case .spike: return UIColor(red: 0.6, green: 0.1, blue: 0.9, alpha: 1)
-        case .ice: return UIColor(red: 0.3, green: 0.8, blue: 1, alpha: 1)
-        case .wind, .decoy: return nil
-        }
-    }
+    /// Has its own fist art instead of the opponent's.
+    var hasOwnFist: Bool { self == .spike || self == .ice }
 
     /// Guide line and tag color.
     var lineColor: UIColor? {
@@ -40,10 +34,10 @@ enum Hazard: String, CaseIterable {
     /// Shown once, before the first round that has it.
     var tip: (title: String, text: String) {
         switch self {
-        case .spike: return ("⚠️ SPIKED FIST", "Don't bump it!\nMove off its line and don't punch.")
-        case .wind: return ("💨 WIND", "It pushes your fist up or down.\nKeep correcting your aim.")
-        case .ice: return ("❄️ ICE GLOVE", "Bump it and your next round is slow.\nShatter it with a PERFECT, or dodge.")
-        case .decoy: return ("👥 DECOY", "Only one fist is real.\nThe fake fades before the punch.")
+        case .spike: return ("SPIKED FIST", "Don't bump it!\nMove off its line and don't punch.")
+        case .wind: return ("WIND", "It pushes your fist up or down.\nKeep correcting your aim.")
+        case .ice: return ("ICE GLOVE", "Bump it and your next round is slow.\nShatter it with a PERFECT, or dodge.")
+        case .decoy: return ("DECOY", "Only one fist is real.\nThe fake fades before the punch.")
         }
     }
 
